@@ -631,6 +631,26 @@ class HelpyApiClient {
       },
     })).data
   }
+
+  async requestAccountDeletion(input: { email: string; reason?: string }) {
+    return (await this.request<{ email: string }>('account-deletion-requests', {
+      method: 'POST',
+      authenticated: false,
+      form: {
+        email: input.email.trim().toLowerCase(),
+        reason: input.reason?.trim() || '',
+        confirm: 1,
+      },
+    })).data
+  }
+
+  async confirmAccountDeletion(token: string) {
+    return (await this.request<{ verified_at: string }>('account-deletion-requests/confirm', {
+      method: 'POST',
+      authenticated: false,
+      form: { token: token.trim() },
+    })).data
+  }
 }
 
 export const helpyApi = new HelpyApiClient()

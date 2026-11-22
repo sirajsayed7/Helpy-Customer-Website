@@ -2,5 +2,9 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
-  "trailingSlash": true
+  "trailingSlash": true,
+  "rewrites": [
+    { "source": "/delete-account", "destination": "/index.html" },
+    { "source": "/delete-account/", "destination": "/index.html" }
+  ]
 }

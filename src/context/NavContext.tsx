@@ -8,7 +8,7 @@ export type Screen =
   | 'addresses' | 'contact-us' | 'terms' | 'privacy' | 'notifications'
   | 'order-detail' | 'category-services' | 'deals' | 'offers-events'
   | 'providers' | 'all-services'
-  | 'reviews' | 'download-app'
+  | 'reviews' | 'download-app' | 'delete-account'
 
 interface NavState { screen: Screen; params?: any; history: { screen: Screen; params?: any }[] }
 
@@ -43,11 +43,12 @@ const SCREENS: Screen[] = [
   'location', 'service-detail', 'booking-confirm', 'booking-checkout', 'booking-success',
   'glow-checkout', 'chat-thread', 'wallet', 'favorites', 'addresses', 'contact-us',
   'terms', 'privacy', 'notifications', 'order-detail', 'category-services', 'deals',
-  'offers-events', 'providers', 'all-services', 'reviews', 'download-app'
+  'offers-events', 'providers', 'all-services', 'reviews', 'download-app', 'delete-account'
 ]
 
 const screenFromUrl = (): Screen => {
   if (typeof window === 'undefined') return 'splash'
+  if (/^\/delete-account\/?$/i.test(window.location.pathname)) return 'delete-account'
   const hash = window.location.hash.replace('#', '')
   if (!hash) return window.matchMedia('(max-width: 767px)').matches ? 'download-app' : 'home'
   const candidate = hash as Screen
@@ -62,6 +63,10 @@ const paramsFromUrl = (screen: Screen) => {
 
 const updateUrl = (screen: Screen, replace = false, params?: any) => {
   if (typeof window === 'undefined') return
+  if (screen === 'delete-account') {
+    window.history[replace ? 'replaceState' : 'pushState']({ screen }, '', '/delete-account/')
+    return
+  }
   const search = new URLSearchParams(window.location.search)
   const serviceVendorMapId = Number(params?.serviceVendorMapId || params?.service?.serviceVendorMapId || params?.liveService?.serviceVendorMapId)
   if (screen === 'service-detail' && Number.isInteger(serviceVendorMapId) && serviceVendorMapId > 0) search.set('serviceVendorMapId', String(serviceVendorMapId))

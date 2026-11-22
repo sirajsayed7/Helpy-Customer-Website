@@ -1,4 +1,4 @@
-import { Bell, ChevronRight, Wallet, Globe, Heart, MapPin, MessageCircle, FileText, Shield, LogOut, PenLine, UserRound } from 'lucide-react'
+import { Bell, ChevronRight, Wallet, Globe, Heart, MapPin, MessageCircle, FileText, Shield, LogOut, PenLine, Trash2, UserRound } from 'lucide-react'
 import { useNav } from '../context/NavContext'
 import { useHelpyData } from '../context/HelpyDataContext'
 import { hasHelpyUserSession, helpyApi } from '../api/helpy'
@@ -13,6 +13,7 @@ const moreItems = [
   { Icon: MessageCircle, label: 'Contact Us', sub: 'We’re here to help', screen: 'contact-us' },
   { Icon: FileText, label: 'Terms of Service', sub: 'Read our terms and conditions', screen: 'terms' },
   { Icon: Shield, label: 'Privacy Policy', sub: 'How we protect your data', screen: 'privacy' },
+  { Icon: Trash2, label: 'Delete Account', sub: 'Request permanent account deletion', screen: 'delete-account' },
 ]
 
 export default function ProfilePage() {

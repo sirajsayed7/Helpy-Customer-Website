@@ -316,6 +316,7 @@ function TermsPage() {
 
 /* ── Privacy ── */
 function PrivacyPage() {
+  const { navigate } = useNav()
   return (
     <Shell title="Privacy Policy" sub="How we protect your data">
       {[
@@ -331,6 +332,11 @@ function PrivacyPage() {
           <p className="text-[12px] text-gray-600 leading-relaxed">{s.body}</p>
         </div>
       ))}
+      <div className="rounded-2xl border border-blue-100 bg-white p-4 shadow-sm">
+        <p className="text-[13px] font-bold text-gray-900">Delete your account</p>
+        <p className="mt-1 text-[12px] leading-relaxed text-gray-600">Submit a permanent deletion request. Confirmed requests are completed within 30 days.</p>
+        <button onClick={() => navigate('delete-account')} className="mt-3 w-full rounded-xl bg-[#0967ff] px-4 py-3 text-[13px] font-black text-white">Request account deletion</button>
+      </div>
     </Shell>
   )
 }

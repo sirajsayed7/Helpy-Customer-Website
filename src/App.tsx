@@ -24,9 +24,10 @@ const LocationPickerPage = lazy(() => import('./subpages/LocationPickerPage'))
 const HelperPages = lazy(() => import('./subpages/HelperPages'))
 const ReviewsPage = lazy(() => import('./subpages/ReviewsPage'))
 const DesktopWebsite = lazy(() => import('./desktop/DesktopWebsite'))
+const AccountDeletionPage = lazy(() => import('./pages/AccountDeletionPage'))
 
 const AUTH = ['splash','login','signup','verify']
-const FULLSCREEN = ['chat-thread','service-detail','booking-success','glow-checkout','booking-checkout','location','reviews']
+const FULLSCREEN = ['chat-thread','service-detail','booking-success','glow-checkout','booking-checkout','location','reviews','delete-account']
 
 function AppShell() {
   const { screen } = useNav()
@@ -64,10 +65,12 @@ function AppShell() {
       case 'location':           return <LocationPickerPage/>
       case 'reviews':            return <ReviewsPage/>
       case 'download-app':       return <AppDownloadPage/>
+      case 'delete-account':    return <AccountDeletionPage/>
       default:                   return <HelperPages screen={screen}/>
     }
   }
 
+  if (screen === 'delete-account') return <Suspense fallback={<div className="min-h-[100dvh] bg-[#eef6ff]"/>}><AccountDeletionPage/></Suspense>
   if (screen === 'download-app' && !isWebsite) return <AppDownloadPage/>
   if (isWebsite) return <HelpyDataProvider><Suspense fallback={<div className="min-h-screen bg-[#f4f7fd]"/>}><DesktopWebsite/></Suspense></HelpyDataProvider>
 
