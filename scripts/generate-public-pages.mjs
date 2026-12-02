@@ -9,13 +9,14 @@ const SNAPSHOT = resolve(ROOT, 'seo', 'catalog-snapshot.json')
 const APP_LINK = 'https://onelink.to/zv7wrj/'
 const DEFAULT_IMAGE = `${SITE}/assets/doha-katara-crescent-hero.png`
 const CATEGORY_IMAGES = {
-  1: '/assets/ai-homecat-home_services.png',
-  2: '/assets/cat-uniform-health-wellness.png',
-  3: '/assets/ai-homecat-education.png',
-  4: '/assets/cat-uniform-digital.png',
-  8: '/assets/cat-uniform-marketplace.png',
-  13: '/assets/cat-car-services-user-exact.png',
-  14: '/assets/cat-pets-dog-cat-food.png',
+  1: '/assets/customer-app/categories/home-services.png',
+  2: '/assets/customer-app/categories/health-care.png',
+  3: '/assets/customer-app/categories/education.png',
+  4: '/assets/customer-app/categories/digital.png',
+  8: '/assets/customer-app/categories/marketplace.png',
+  11: '/assets/customer-app/categories/mandoob.png',
+  13: '/assets/customer-app/categories/car-services.png',
+  14: '/assets/customer-app/categories/pet-services.png',
 }
 
 const string = value => value == null ? '' : String(value).trim()
@@ -33,6 +34,13 @@ const safeImage = value => {
 }
 const absolute = value => value?.startsWith('/') ? `${SITE}${value}` : value
 const safeJson = value => JSON.stringify(value).replace(/</g, '\\u003c')
+const priceFormat = new Intl.NumberFormat('en-QA', { style: 'currency', currency: 'QAR', currencyDisplay: 'code' })
+
+function catalogPriceMinor(value) {
+  if (!['number', 'string'].includes(typeof value) || !/^\d+(?:\.\d{1,2})?$/.test(String(value).trim())) return undefined
+  const priceMinor = Math.round(Number(value) * 100)
+  return Number.isSafeInteger(priceMinor) ? priceMinor : undefined
+}
 
 async function request(path, token, options = {}) {
   const response = await fetch(`${API}/${path}`, {
@@ -50,11 +58,36 @@ async function request(path, token, options = {}) {
   return result
 }
 
+async function fetchDirectoryServices(token) {
+  const services = new Map()
+  const limit = 100
+  for (let page = 1; ; page++) {
+    const form = new URLSearchParams({ page, limit, provider_directory: 1, service_id: 0, sort_by: 'recently_added' })
+    const { data: result } = await request(`featured-services-List?${form}`, token, {
+      method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: form,
+    })
+    if (!Array.isArray(result?.data)) throw new Error('Invalid provider directory response')
+    const previousSize = services.size
+    for (const row of result.data) {
+      const id = Number(row?.service_vendor_mapp_id)
+      if (Number.isSafeInteger(id) && id > 0) services.set(id, row)
+    }
+    const pageSize = Number(result.limit) > 0 ? Number(result.limit) : limit
+    // Grouped results can undercount records. Check the page size instead.
+    if (result.data.length < pageSize || services.size === previousSize) break
+  }
+  return services.values()
+}
+
 async function fetchCatalog() {
   const guest = await request('guest-user')
   if (!guest.token) throw new Error('Guest API did not provide a token')
   const token = guest.token
-  const categoryRows = (await request('get-category-list?categoryImageSize=64_64', token)).data
+  const [categoryResult, services] = await Promise.all([
+    request('get-category-list?categoryImageSize=64_64&provider_directory=1', token),
+    fetchDirectoryServices(token),
+  ])
+  const categoryRows = categoryResult.data
   if (!Array.isArray(categoryRows) || !categoryRows.length) throw new Error('No published categories returned')
   const categories = categoryRows.map(row => ({
     id: Number(row.category_id),
@@ -63,23 +96,14 @@ async function fetchCatalog() {
     image: safeImage(CATEGORY_IMAGES[Number(row.category_id)] || row.category_image_url || row.category_image),
   })).filter(row => Number.isInteger(row.id) && row.id > 0 && row.name)
 
-  const pages = await Promise.all(categories.map(async category => {
-    const form = new URLSearchParams({ page: '1', category_id: String(category.id), service_id: '0', sort_by: 'recently_added', limit: '100' })
-    const response = await request(`featured-services-List?${form}`, token, {
-      method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: form,
-    })
-    return Array.isArray(response.data?.data) ? response.data.data : []
-  }))
-
+  const categoryIds = new Set(categories.map(category => category.id))
   const businesses = new Map()
-  const seenServices = new Set()
-  for (const row of pages.flat()) {
+  for (const row of services) {
     const serviceId = Number(row.service_vendor_mapp_id)
     const categoryId = Number(row.category_id)
     const creator = row.created_by && typeof row.created_by === 'object' ? row.created_by : {}
     const businessId = Number(creator.id)
-    if (!Number.isInteger(serviceId) || serviceId <= 0 || !Number.isInteger(businessId) || businessId <= 0 || seenServices.has(serviceId)) continue
-    seenServices.add(serviceId)
+    if (!Number.isSafeInteger(businessId) || businessId <= 0) continue
     const name = clean(creator.name_english || creator.name || row.created_by_name)
     if (!name) continue
     const images = Array.isArray(row.all_service_images) ? row.all_service_images : []
@@ -89,6 +113,7 @@ async function fetchCatalog() {
       name: clean(row.name_english || row.name),
       description: clean(row.description_english || row.description),
       image: safeImage(row.service_image_url || images[0] || row.service_image),
+      priceMinor: catalogPriceMinor(row.price),
     }
     if (!businesses.has(businessId)) businesses.set(businessId, {
       id: businessId,
@@ -97,7 +122,12 @@ async function fetchCatalog() {
       image: safeImage(creator.vendor_profile_image_url || creator.user_profile_image_url || creator.profile_photo),
       services: [],
     })
-    businesses.get(businessId).services.push(service)
+    const business = businesses.get(businessId)
+    business.services.push(service)
+    if (Array.isArray(creator.provider_categories)) {
+      const memberships = creator.provider_categories.map(item => Number(item?.category_id)).filter(id => categoryIds.has(id))
+      if (memberships.length) business.categoryIds = [...new Set([...(business.categoryIds || []), ...memberships])]
+    }
   }
   const snapshot = {
     categories,
@@ -110,9 +140,19 @@ async function fetchCatalog() {
 const categoryUrl = id => `/categories/${id}/`
 const businessUrl = id => `/businesses/${id}/`
 const categoryName = (catalog, id) => catalog.categories.find(item => item.id === id)?.name || 'Services'
+const businessCategories = business => business.categoryIds?.length
+  ? business.categoryIds
+  : [...new Set(business.services.map(service => service.categoryId))]
 const categoryTitle = name => `${name} in Qatar`
 const imageTag = (src, alt, className = '') => src ? `<img class="${className}" src="${escape(src)}" alt="${escape(alt)}" loading="lazy">` : ''
 const breadcrumb = items => `<nav class="crumbs" aria-label="Breadcrumb">${items.map((item, index) => item.url ? `<a href="${escape(item.url)}">${escape(item.label)}</a><span aria-hidden="true">/</span>` : `<span aria-current="page">${escape(item.label)}</span>`).join('')}</nav>`
+
+function servicePrice(priceMinor) {
+  if (!Number.isSafeInteger(priceMinor) || priceMinor < 0) return ''
+  return priceMinor === 0
+    ? '<div class="service-price">Price on request</div>'
+    : `<div class="service-price"><span>Listed price</span><strong>${escape(priceFormat.format(priceMinor / 100))}</strong></div>`
+}
 
 function layout({ title, description, path, image, body, breadcrumbs = [], indexable = true }) {
   const url = `${SITE}${path}`
@@ -147,7 +187,7 @@ function layout({ title, description, path, image, body, breadcrumbs = [], index
 const categoryCard = (category, count) => `<a class="tile category-tile" href="${categoryUrl(category.id)}"><span class="category-art">${imageTag(category.image, '')}</span><span class="tile-body"><strong>${escape(category.name)}</strong><span>${count ? `${count} ${count === 1 ? 'business' : 'businesses'}` : 'Explore category'}</span></span><span class="tile-arrow" aria-hidden="true">↗</span></a>`
 const businessCard = (business, catalog) => {
   const cover = business.services.find(service => service.image)?.image || business.image
-  const categories = [...new Set(business.services.map(service => categoryName(catalog, service.categoryId)))]
+  const categories = [...new Set(businessCategories(business).map(id => categoryName(catalog, id)))]
   return `<a class="tile business-tile" href="${businessUrl(business.id)}"><span class="business-art">${imageTag(cover, '')}</span><span class="tile-body"><strong>${escape(business.name)}</strong><span>${escape(categories.join(' · '))}</span><small>${business.services.length} ${business.services.length === 1 ? 'service' : 'services'}</small></span><span class="tile-arrow" aria-hidden="true">↗</span></a>`
 }
 
@@ -173,14 +213,17 @@ async function main() {
   }
   if (!Array.isArray(catalog.categories) || !Array.isArray(catalog.businesses) || !catalog.categories.length) throw new Error('Public catalog snapshot is empty')
 
-  const categoriesBody = `<section class="hero"><span class="eyebrow">EXPLORE HELPY</span><h1>Find services by category</h1><p>Browse services from local businesses across Qatar, then choose the provider that fits your plans.</p></section><section class="section"><div class="section-heading"><h2>Browse categories</h2><a href="/businesses/">View all businesses →</a></div><div class="category-grid">${catalog.categories.map(category => categoryCard(category, catalog.businesses.filter(business => business.services.some(service => service.categoryId === category.id)).length)).join('')}</div></section>`
+  const businessesByCategory = new Map(catalog.categories.map(category => [
+    category.id, catalog.businesses.filter(business => businessCategories(business).includes(category.id)),
+  ]))
+  const categoriesBody = `<section class="hero"><span class="eyebrow">EXPLORE HELPY</span><h1>Find services by category</h1><p>Browse services from local businesses across Qatar, then choose the provider that fits your plans.</p></section><section class="section"><div class="section-heading"><h2>Browse categories</h2><a href="/businesses/">View all businesses →</a></div><div class="category-grid">${catalog.categories.map(category => categoryCard(category, businessesByCategory.get(category.id).length)).join('')}</div></section>`
   await writePage('/categories/', layout({ title: 'Browse Service Categories', description: 'Explore Helpy service categories and discover local businesses offering services across Qatar.', path: '/categories/', body: categoriesBody, breadcrumbs: [{ label: 'Home', url: '/' }, { label: 'Categories' }] }))
 
   const businessesBody = `<section class="hero"><span class="eyebrow">LOCAL BUSINESSES</span><h1>Browse businesses in Qatar</h1><p>Explore services offered by businesses currently published on Helpy.</p></section><section class="section"><div class="section-heading"><h2>All businesses</h2><a href="/categories/">Browse by category →</a></div><div class="business-grid">${catalog.businesses.map(business => businessCard(business, catalog)).join('')}</div></section>`
   await writePage('/businesses/', layout({ title: 'Browse Local Businesses', description: 'Discover businesses and their services on Helpy in Qatar.', path: '/businesses/', body: businessesBody, breadcrumbs: [{ label: 'Home', url: '/' }, { label: 'Businesses' }] }))
 
   for (const category of catalog.categories) {
-    const businesses = catalog.businesses.filter(business => business.services.some(service => service.categoryId === category.id))
+    const businesses = businessesByCategory.get(category.id)
     const description = category.description || `Explore ${category.name.toLowerCase()} services from local businesses in Qatar on Helpy.`
     const body = `<section class="hero hero-detail"><span class="eyebrow">SERVICE CATEGORY</span><div class="hero-detail-row"><div><h1>${escape(category.name)} in Qatar</h1><p>${escape(description)}</p></div>${category.image ? imageTag(category.image, '', 'hero-category-image') : ''}</div></section><section class="section"><div class="section-heading"><h2>${businesses.length ? `Businesses offering ${escape(category.name.toLowerCase())}` : 'Businesses'}</h2><a href="/categories/">All categories →</a></div>${businesses.length ? `<div class="business-grid">${businesses.map(business => businessCard(business, catalog)).join('')}</div>` : '<p class="empty">No businesses are currently listed in this category.</p>'}</section>`
     await writePage(categoryUrl(category.id), layout({ title: categoryTitle(category.name), description, path: categoryUrl(category.id), image: category.image, body, indexable: businesses.length > 0, breadcrumbs: [{ label: 'Home', url: '/' }, { label: 'Categories', url: '/categories/' }, { label: category.name }] }))
@@ -189,12 +232,12 @@ async function main() {
   for (const business of catalog.businesses) {
     const cover = business.services.find(service => service.image)?.image || business.image
     const description = business.about || `Explore services offered by ${business.name} on Helpy in Qatar.`
-    const cards = business.services.map(service => `<article class="service-card">${service.image ? imageTag(service.image, '', 'service-image') : ''}<div class="service-content"><span class="service-category">${escape(categoryName(catalog, service.categoryId))}</span><h2>${escape(service.name)}</h2>${service.description ? `<p>${escape(service.description)}</p>` : ''}<div class="service-actions"><a class="button desktop-action" href="/?serviceVendorMapId=${service.id}#service-detail">View service &amp; availability</a><a class="button mobile-action" href="${APP_LINK}">Open in the Helpy app</a></div></div></article>`).join('')
+    const cards = business.services.map(service => `<article class="service-card">${service.image ? imageTag(service.image, '', 'service-image') : ''}<div class="service-content"><span class="service-category">${escape(categoryName(catalog, service.categoryId))}</span><h2>${escape(service.name)}</h2>${servicePrice(service.priceMinor)}${service.description ? `<p>${escape(service.description)}</p>` : ''}<div class="service-actions"><a class="button desktop-action" href="/?serviceVendorMapId=${service.id}#service-detail">View service &amp; availability</a><a class="button mobile-action" href="${APP_LINK}">Open in the Helpy app</a></div></div></article>`).join('')
     const body = `<section class="hero business-hero"><span class="eyebrow">HELPY BUSINESS</span><div class="hero-detail-row"><div><h1>${escape(business.name)}</h1><p>${escape(description)}</p><span class="hero-count">${business.services.length} ${business.services.length === 1 ? 'service' : 'services'} on Helpy</span></div>${cover ? imageTag(cover, '', 'hero-business-image') : ''}</div></section><section class="section"><div class="section-heading"><h2>Services from ${escape(business.name)}</h2><a href="/businesses/">All businesses →</a></div><div class="service-grid">${cards}</div></section>`
     await writePage(businessUrl(business.id), layout({ title: business.name, description, path: businessUrl(business.id), image: cover, body, breadcrumbs: [{ label: 'Home', url: '/' }, { label: 'Businesses', url: '/businesses/' }, { label: business.name }] }))
   }
 
-  const indexedCategories = catalog.categories.filter(category => catalog.businesses.some(business => business.services.some(service => service.categoryId === category.id)))
+  const indexedCategories = catalog.categories.filter(category => businessesByCategory.get(category.id).length > 0)
   const paths = ['/', '/categories/', '/businesses/', ...indexedCategories.map(category => categoryUrl(category.id)), ...catalog.businesses.map(business => businessUrl(business.id))]
   await writeFile(resolve(DIST, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths.map(path => `  <url><loc>${SITE}${path}</loc></url>`).join('\n')}\n</urlset>\n`)
   console.log(`Generated ${catalog.categories.length + catalog.businesses.length + 2} public catalog pages from ${catalog.categories.length} categories and ${catalog.businesses.length} businesses; ${paths.length - 1} are in the sitemap.`)

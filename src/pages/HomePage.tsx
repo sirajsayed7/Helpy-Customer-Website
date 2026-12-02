@@ -6,79 +6,6 @@ import ProviderPromotion from '../components/ProviderPromotion'
 import { useHelpyData } from '../context/HelpyDataContext'
 import { mobileServiceParams, primaryBusinessService } from '../mobileCatalog'
 
-const ADS = [
-  {id:'city', img:'/assets/doha-katara-crescent-hero.png', brand:'Helpy', title:'Your City,', sub:'Our Services', desc:'Book trusted professionals for every need.', service:{provider:'Scrubs Cleaning',name:'General Cleaning',price:'160.00',providerBg:'bg-red-500',providerEmoji:'SC',providerImage:'/assets/scrubs-leaf-logo-clean.png',heroImg:'/assets/scrubs-booking-hero-clean.png'}},
-  {id:'heritage', img:'/assets/ai-banner-heritage.jpg', brand:'The Heritage', title:'Up to', sub:'30% OFF', desc:'Flights & Hotels', service:{provider:'The Heritage',name:'Flights & Hotels Package',price:'320.00',providerBg:'bg-indigo-500',providerEmoji:'TH',providerImage:'/assets/ai-banner-heritage.jpg',heroImg:'/assets/ai-banner-heritage.jpg'}},
-  {id:'carwash', img:'/assets/ai-banner-sparkle-carwash.jpg', brand:'Sparkle Auto', title:'Premium Wash', sub:'10% OFF', desc:'Foam wash and interior care', service:{provider:'Sparkle Auto Wash',name:'Premium Wash',price:'75.00',providerBg:'bg-blue-500',providerEmoji:'SA',providerImage:'/assets/ai-profile-sparkle-carwash.jpg',heroImg:'/assets/ai-banner-sparkle-carwash.jpg'}},
-  {id:'salon', img:'/assets/ai-banner-glow-salon.jpg', brand:'Glow Salon & Spa', title:'Beauty Day', sub:'15% OFF', desc:'Salon and spa treatments', service:{provider:'Glow Salon & Spa',name:'Salon & Spa Package',price:'120.00',providerBg:'bg-pink-500',providerEmoji:'GS',providerImage:'/assets/ai-profile-glow-salon.jpg',heroImg:'/assets/ai-banner-glow-salon.jpg'}},
-  {id:'cleaning', img:'/assets/ai-banner-home-cleaning.jpg', brand:'CleanPro Services', title:'Fresh Home', sub:'20% OFF', desc:'Professional home care', service:{provider:'CleanPro Services',name:'Deep Clean',price:'160.00',providerBg:'bg-teal-500',providerEmoji:'CP',providerImage:'/assets/ai-avatar-cleanpro.jpg',heroImg:'/assets/ai-banner-home-cleaning.jpg'}},
-]
-const LOOP_ADS = [...ADS, ...ADS, ...ADS, ...ADS, ...ADS]
-
-const HOME_OVERLAY_AD = {
-  eyebrow: 'Today only',
-  title: 'Fresh Home Reset',
-  desc: 'Book CleanPro deep cleaning and get 20% off professional home care.',
-  cta: 'Book Deep Clean',
-  img: '/assets/ai-banner-home-cleaning.jpg',
-  service: {provider:'CleanPro Services',name:'Deep Clean',price:'160.00',providerBg:'bg-teal-500',providerEmoji:'CP',providerImage:'/assets/ai-avatar-cleanpro.jpg',heroImg:'/assets/ai-banner-home-cleaning.jpg'}
-}
-
-const HOME_CATS = [
-  {id:'cleaning', label:'Cleaning', img:'/assets/cat-uniform-cleaning.png'},
-  {id:'car', label:'Car Services', img:'/assets/cat-car-services-user-exact.png'},
-  {id:'home', label:'Home', img:'/assets/ai-homecat-home_services.png'},
-  {id:'delivery', label:'Deliveries', img:'/assets/ai-homecat-delivery.png'},
-  {id:'laundry', label:'Laundry', img:'/assets/cat-uniform-laundry.png'},
-  {id:'salon', label:'Salon & Spa', img:'/assets/ai-homecat-salon.png'},
-  {id:'pets', label:'Pets', img:'/assets/cat-pets-dog-cat-food.png'},
-  {id:'more', label:'More', img:'/assets/ai-homecat-more-v2.svg'},
-]
-
-const FEATURED = [
-  {provider:'Scrubs', name:'Scrubs Cleaning', tag:'Home Services', from:'160.00 QR', rating:'4.8', reviews:'120', dist:'11.84 KM', img:'/assets/scrubs-hero.png', bg:'bg-red-50', imgFit:'object-cover object-top', service:{provider:'Scrubs Cleaning',name:'General Cleaning',price:'160.00',providerBg:'bg-red-500',providerEmoji:'SC',providerImage:'/assets/scrubs-leaf-logo-clean.png',heroImg:'/assets/scrubs-booking-hero-clean.png'}},
-  {provider:'Sparkle Auto', name:'Sparkle Car Wash', tag:'Car Services', from:'45.00 QR', rating:'4.7', reviews:'98', dist:'3.2 KM', img:'/assets/ai-profile-sparkle-carwash.jpg', bg:'bg-blue-50', imgFit:'object-cover object-center', service:{provider:'Sparkle Auto Wash',name:'Premium Wash',price:'75.00',providerBg:'bg-blue-500',providerEmoji:'SA',providerImage:'/assets/ai-profile-sparkle-carwash.jpg',heroImg:'/assets/ai-banner-sparkle-carwash.jpg'}},
-  {provider:'Glow Spa', name:'Glow Salon & Spa', tag:'Salon & Spa', from:'120.00 QR', rating:'4.9', reviews:'215', dist:'5.1 KM', img:'/assets/ai-profile-glow-salon.jpg', bg:'bg-pink-50', imgFit:'object-cover object-top', service:{provider:'Glow Salon & Spa',name:'Salon & Spa Package',price:'120.00',providerBg:'bg-pink-500',providerEmoji:'GS',providerImage:'/assets/ai-profile-glow-salon.jpg',heroImg:'/assets/ai-banner-glow-salon.jpg'}},
-  {provider:'FreshFold', name:'FreshFold Laundry', tag:'Laundry', from:'35.00 QR', rating:'4.8', reviews:'126', dist:'2.8 KM', img:'/assets/ai-provider-freshfold-real-wallpaper.png', bg:'bg-sky-50', imgFit:'object-cover object-center', service:{provider:'FreshFold Laundry',name:'Wash & Fold',price:'35.00',providerBg:'bg-sky-500',providerEmoji:'FL',providerImage:'/assets/ai-provider-freshfold-real-logo.png',heroImg:'/assets/ai-provider-freshfold-real-wallpaper.png'}},
-  {provider:'ByteCare', name:'ByteCare Digital', tag:'Digital', from:'65.00 QR', rating:'4.8', reviews:'134', dist:'Online', img:'/assets/ai-provider-bytecare-digital.png', bg:'bg-cyan-50', imgFit:'object-cover object-center', service:{provider:'ByteCare Digital',name:'Device Setup',price:'65.00',providerBg:'bg-cyan-500',providerEmoji:'BD',providerImage:'/assets/ai-provider-bytecare-digital.png',heroImg:'/assets/ai-provider-bytecare-digital.png'}},
-  {provider:'PixelNest', name:'PixelNest Studio', tag:'Digital', from:'180.00 QR', rating:'4.9', reviews:'88', dist:'Online', img:'/assets/ai-provider-pixelnest-studio.png', bg:'bg-violet-50', imgFit:'object-cover object-center', service:{provider:'PixelNest Studio',name:'Website Starter',price:'180.00',providerBg:'bg-violet-500',providerEmoji:'PN',providerImage:'/assets/ai-provider-pixelnest-studio.png',heroImg:'/assets/ai-provider-pixelnest-studio.png'}},
-  {provider:'BrightPath', name:'BrightPath Tutors', tag:'Education', from:'95.00 QR', rating:'4.8', reviews:'112', dist:'Online', img:'/assets/ai-provider-brightpath-tutors.png', bg:'bg-amber-50', imgFit:'object-cover object-center', service:{provider:'BrightPath Tutors',name:'Math Tutoring',price:'95.00',providerBg:'bg-amber-500',providerEmoji:'BT',providerImage:'/assets/ai-provider-brightpath-tutors.png',heroImg:'/assets/ai-provider-brightpath-tutors.png'}},
-  {provider:'Summit Learning', name:'Summit Learning Hub', tag:'Education', from:'110.00 QR', rating:'4.9', reviews:'76', dist:'Online', img:'/assets/ai-provider-summit-learning.png', bg:'bg-emerald-50', imgFit:'object-cover object-center', service:{provider:'Summit Learning Hub',name:'Exam Prep Session',price:'110.00',providerBg:'bg-emerald-500',providerEmoji:'SL',providerImage:'/assets/ai-provider-summit-learning.png',heroImg:'/assets/ai-provider-summit-learning.png'}},
-  {provider:'QuickFix', name:'QuickFix Maintenance', tag:'Maintenance', from:'90.00 QR', rating:'4.8', reviews:'156', dist:'4.4 KM', img:'/assets/ai-avatar-quickfix.jpg', bg:'bg-emerald-50', imgFit:'object-cover object-center', service:{provider:'QuickFix Maintenance',name:'Plumbing Visit',price:'90.00',providerBg:'bg-green-500',providerEmoji:'QF',providerImage:'/assets/ai-avatar-quickfix.jpg'}},
-  {provider:'Luxe Beauty', name:'Luxe Beauty Lounge', tag:'Salon & Spa', from:'80.00 QR', rating:'4.8', reviews:'143', dist:'3.8 KM', img:'/assets/ai-avatar-luxe.jpg', bg:'bg-rose-50', imgFit:'object-cover object-center', service:{provider:'Luxe Beauty Lounge',name:'Hair Styling',price:'80.00',providerBg:'bg-rose-500',providerEmoji:'LB',providerImage:'/assets/ai-avatar-luxe.jpg',heroImg:'/assets/ai-banner-glow-salon.jpg'}},
-  {provider:'Doha Swift', name:'Doha Swift Delivery', tag:'Deliveries', from:'40.00 QR', rating:'4.7', reviews:'102', dist:'2.6 KM', img:'/assets/ai-homecat-delivery.png', bg:'bg-blue-50', imgFit:'object-contain object-center', service:{provider:'Doha Swift Delivery',name:'Same-day Delivery',price:'40.00',providerBg:'bg-blue-500',providerEmoji:'DS',providerImage:'/assets/ai-homecat-delivery.png',heroImg:'/assets/ai-homecat-delivery.png'}},
-]
-
-const DEALS = [
-  {title:'Deep Cleaning', provider:'Scrubs', offer:'25% OFF', price:'180 QR', rating:'4.7 (128)', img:'/assets/ai-banner-home-cleaning.jpg', service:{provider:'Scrubs Cleaning',name:'Deep Cleaning',price:'240.00',providerBg:'bg-red-500',providerEmoji:'SC',providerImage:'/assets/scrubs-leaf-logo-clean.png',heroImg:'/assets/scrubs-booking-hero-clean.png'}},
-  {title:'Car Wash', provider:'Sparkle Auto', offer:'30% OFF', price:'35 QR', rating:'4.6 (98)', img:'/assets/ai-banner-sparkle-carwash.jpg', service:{provider:'Sparkle Auto Wash',name:'Basic Wash',price:'45.00',providerBg:'bg-blue-500',providerEmoji:'SA',providerImage:'/assets/ai-profile-sparkle-carwash.jpg',heroImg:'/assets/ai-banner-sparkle-carwash.jpg'}},
-  {title:'Tutoring', provider:'BrightPath', offer:'20% OFF', price:'120 QR', rating:'4.8 (215)', img:'/assets/ai-provider-brightpath-tutors.png', service:{provider:'BrightPath Tutors',name:'Math Tutoring',price:'95.00',providerBg:'bg-amber-500',providerEmoji:'BT',providerImage:'/assets/ai-provider-brightpath-tutors.png',heroImg:'/assets/ai-provider-brightpath-tutors.png'}},
-  {title:'Salon Package', provider:'Glow Spa', offer:'15% OFF', price:'120 QR', rating:'4.9 (215)', img:'/assets/ai-banner-glow-salon.jpg', service:{provider:'Glow Salon & Spa',name:'Salon & Spa Package',price:'120.00',providerBg:'bg-pink-500',providerEmoji:'GS',providerImage:'/assets/ai-profile-glow-salon.jpg',heroImg:'/assets/ai-banner-glow-salon.jpg'}},
-  {title:'Device Setup', provider:'ByteCare', offer:'15% OFF', price:'65 QR', rating:'4.8 (134)', img:'/assets/ai-provider-bytecare-digital.png', service:{provider:'ByteCare Digital',name:'Device Setup',price:'65.00',providerBg:'bg-cyan-500',providerEmoji:'BD',providerImage:'/assets/ai-provider-bytecare-digital.png',heroImg:'/assets/ai-provider-bytecare-digital.png'}},
-  {title:'Wash & Fold', provider:'FreshFold', offer:'10% OFF', price:'35 QR', rating:'4.8 (126)', img:'/assets/ai-provider-freshfold-real-wallpaper.png', service:{provider:'FreshFold Laundry',name:'Wash & Fold',price:'35.00',providerBg:'bg-sky-500',providerEmoji:'FL',providerImage:'/assets/ai-provider-freshfold-real-logo.png',heroImg:'/assets/ai-provider-freshfold-real-wallpaper.png'}},
-]
-
-const POPULAR_PROVIDERS = [
-  {name:'Scrubs', rating:'4.8', img:'/assets/scrubs-leaf-logo-clean.png', service:FEATURED[0].service},
-  {name:'Sparkle Auto', rating:'4.7', img:'/assets/ai-profile-sparkle-carwash.jpg', service:FEATURED[1].service},
-  {name:'Glow Spa', rating:'4.9', img:'/assets/ai-profile-glow-salon.jpg', service:FEATURED[2].service},
-  {name:'FreshFold', rating:'4.8', img:'/assets/ai-provider-freshfold-real-logo.png', service:FEATURED[3].service},
-  {name:'ByteCare', rating:'4.8', img:'/assets/ai-provider-bytecare-digital.png', service:FEATURED[4].service},
-  {name:'BrightPath', rating:'4.8', img:'/assets/ai-provider-brightpath-tutors.png', service:FEATURED[6].service},
-  {name:'QuickFix', rating:'4.8', img:'/assets/ai-avatar-quickfix.jpg', service:FEATURED[8].service},
-  {name:'Luxe Beauty', rating:'4.8', img:'/assets/ai-avatar-luxe.jpg', service:FEATURED[9].service},
-  {name:'Doha Swift', rating:'4.7', img:'/assets/ai-homecat-delivery.png', service:FEATURED[10].service},
-]
-
-const DISCOVERY_FILTERS = ['Available today','Verified','Brings equipment']
-
-const OFFER_EVENTS = [
-  {kicker:'Available today', title:'Home care bundles', desc:'Cleaning, laundry, and AC support in one smooth plan.', img:'/assets/ai-banner-home-cleaning.jpg', service:FEATURED[0].service},
-  {kicker:'Verified pros', title:'Car refresh week', desc:'Foam wash, polish, and interior care from Sparkle Auto.', img:'/assets/ai-banner-sparkle-carwash.jpg', service:FEATURED[1].service},
-  {kicker:'Online help', title:'Digital setup desk', desc:'Device setup, backups, and website launch support.', img:'/assets/ai-provider-bytecare-digital.png', service:FEATURED[4].service},
-]
-
-const HOME_AD_SESSION_KEY = 'helpy_home_overlay_ad_seen'
 const SEARCH_PROMPTS = ['Cleaning Services', 'Car Wash', 'Salon & Spa', 'Laundry', 'Digital Help', 'Tutoring']
 
 export default function HomePage() {
@@ -86,7 +13,6 @@ export default function HomePage() {
   const data = useHelpyData()
   const profileName = data.profile?.name || 'Welcome to Helpy'
   const savedAddress = data.addresses[0]?.address || 'Set your service location'
-  const [activeDiscoveryFilters, setActiveDiscoveryFilters] = useState<string[]>([])
   const [ratingSort, setRatingSort] = useState<'none' | 'desc' | 'asc'>('none')
   const [priceSort, setPriceSort] = useState<'none' | 'desc' | 'asc'>('none')
   const [showDiscoverySort, setShowDiscoverySort] = useState(false)
@@ -237,24 +163,13 @@ export default function HomePage() {
     timeout = window.setTimeout(tick, 250)
     return () => window.clearTimeout(timeout)
   }, [])
-  const toggleDiscoveryFilter = (filter: string) => {
-    setActiveDiscoveryFilters(filters =>
-      filters.includes(filter) ? filters.filter(item => item !== filter) : [...filters, filter]
-    )
-  }
-
-  const visibleFeatured = liveFeatured.filter(f => {
-    if (activeDiscoveryFilters.includes('Available today') && !f.service.duration) return false
-    if (activeDiscoveryFilters.includes('Verified') && Number.parseFloat(f.rating) < 4.8) return false
-    if (activeDiscoveryFilters.includes('Brings equipment') && !/home|car|maintenance|clean/i.test(f.tag)) return false
-    return true
-  }).sort((a,b) => {
+  const visibleFeatured = [...liveFeatured].sort((a,b) => {
     if (ratingSort !== 'none') {
-      const diff = Number.parseFloat(a.rating) - Number.parseFloat(b.rating)
+      const diff = a.service.rating - b.service.rating
       if (diff !== 0) return ratingSort === 'desc' ? -diff : diff
     }
     if (priceSort !== 'none') {
-      const diff = Number.parseFloat(a.from) - Number.parseFloat(b.from)
+      const diff = a.service.price - b.service.price
       if (diff !== 0) return priceSort === 'desc' ? -diff : diff
     }
     return 0
@@ -308,12 +223,18 @@ export default function HomePage() {
           </button>
         </div>
 
-        <div className="mt-3">
-          <div className="flex h-[42px] min-w-0 items-center gap-2.5 rounded-[21px] border border-white/90 bg-white/[.86] px-4 shadow-[0_8px_20px_rgba(44,92,151,.11)] backdrop-blur-xl">
-            <Search size={21} className="shrink-0 text-[#111827]"/>
-            <input className="bg-transparent outline-none flex-1 min-w-0 text-[14px] placeholder:text-[#73789b]" placeholder={searchPrompt ? `Search for ${searchPrompt}...` : 'Search for...'}/>
-          </div>
-        </div>
+        <form className="mt-3 flex h-[42px] min-w-0 items-center gap-1 rounded-[21px] border border-white/90 bg-white/[.86] px-2 shadow-[0_8px_20px_rgba(44,92,151,.11)] backdrop-blur-xl"
+          onSubmit={event => {
+            event.preventDefault()
+            const query = String(new FormData(event.currentTarget).get('q') || '').trim()
+            navigate('all-services', { query })
+          }}>
+          <button type="submit" aria-label="Search" className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-[#111827] hover:bg-blue-50">
+            <Search size={21} aria-hidden="true" />
+          </button>
+          <input name="q" type="search" enterKeyHint="search" aria-label="Search services or providers" maxLength={200}
+            className="min-w-0 flex-1 bg-transparent pe-2 text-[14px] outline-none placeholder:text-[#73789b]" placeholder={searchPrompt ? `Search for ${searchPrompt}...` : 'Search for...'} />
+        </form>
 
         <div
           ref={adScrollerRef}
@@ -474,19 +395,6 @@ export default function HomePage() {
           )}
           </div>
         </div>
-        <div className="flex gap-2 overflow-x-auto pb-2 no-scrollbar">
-          {DISCOVERY_FILTERS.map(filter=>(
-            <button key={filter} onClick={()=>toggleDiscoveryFilter(filter)} className={`shrink-0 h-9 rounded-[17px] px-3.5 text-[12px] font-black shadow-sm transition ${activeDiscoveryFilters.includes(filter)?'bg-[#0967ff] text-white':'bg-white text-[#10152f]'}`}>
-              {(filter === 'Verified' || filter === 'Brings equipment') && (
-                <span className={`mr-2 inline-flex h-4 w-4 items-center justify-center rounded-[5px] align-[-3px] ${activeDiscoveryFilters.includes(filter) ? 'bg-white text-[#0967ff]' : 'bg-[#eef5ff] text-transparent ring-1 ring-[#c9dcff]'}`}>
-                  <Check size={12} strokeWidth={3}/>
-                </span>
-              )}
-              {filter}
-            </button>
-          ))}
-        </div>
-
         <div className="space-y-3 mt-1">
           {visibleFeatured.map(f=>(
             <button key={f.name} onClick={()=>navigate('service-detail',mobileServiceParams(f.service))} className="flex w-full items-center rounded-[22px] border border-white/90 bg-white/[.86] p-2 text-left shadow-[0_9px_22px_rgba(44,92,151,.11)] backdrop-blur-xl transition active:scale-[0.99]">
@@ -510,11 +418,11 @@ export default function HomePage() {
                 </div>
             </button>
           ))}
-          {visibleFeatured.length === 0 && (
-            <button onClick={()=>setActiveDiscoveryFilters([])} className="w-full rounded-[22px] bg-white py-8 text-center text-[14px] font-bold text-[#0967ff] shadow-sm">
-              No matches. Clear filter
-            </button>
-          )}
+          {visibleFeatured.length === 0 && <div className="rounded-[22px] bg-white px-4 py-8 text-center text-sm font-semibold text-[#526482] shadow-sm" role="status">
+            {data.loading ? 'Loading services…' : data.error ? <>
+              Services couldn’t load. <button type="button" onClick={() => void data.refreshCatalog()} className="font-bold text-[#0967ff] underline">Try again</button>
+            </> : 'No services are available right now.'}
+          </div>}
         </div>
       </div>
       {pendingReview && (
@@ -575,39 +483,6 @@ export default function HomePage() {
             >
               Maybe later
             </button>
-          </div>
-        </div>
-      )}
-      {false && (
-        <div className="absolute inset-0 z-50 flex items-center justify-center bg-slate-950/35 px-5 backdrop-blur-[2px]">
-          <div
-            role="button"
-            tabIndex={0}
-            onClick={()=>navigate('service-detail', HOME_OVERLAY_AD.service)}
-            onKeyDown={(e)=>{ if(e.key === 'Enter' || e.key === ' ') navigate('service-detail', HOME_OVERLAY_AD.service) }}
-            className="relative w-full max-w-[360px] overflow-hidden rounded-[28px] bg-white text-left shadow-[0_24px_60px_rgba(15,23,42,0.30)] active:scale-[0.99] transition"
-          >
-            <button
-              onClick={(e)=>{e.stopPropagation()}}
-              className="absolute right-3 top-3 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 text-slate-900 shadow-md"
-              aria-label="Close ad"
-            >
-              <X size={19}/>
-            </button>
-            <div className="relative h-[190px] overflow-hidden">
-              <img src={HOME_OVERLAY_AD.img} className="h-full w-full object-cover" />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent" />
-              <div className="absolute bottom-4 left-4 right-14 text-white">
-                <p className="inline-flex rounded-full bg-[#0967ff] px-3 py-1 text-[11px] font-black uppercase tracking-wide">{HOME_OVERLAY_AD.eyebrow}</p>
-                <h3 className="mt-2 text-[25px] leading-7 font-black">{HOME_OVERLAY_AD.title}</h3>
-              </div>
-            </div>
-            <div className="p-4">
-              <p className="text-[13px] leading-5 font-semibold text-[#5f6780]">{HOME_OVERLAY_AD.desc}</p>
-              <span className="mt-4 flex h-12 items-center justify-center rounded-[17px] bg-[#0967ff] text-[15px] font-black text-white shadow-lg shadow-blue-200">
-                {HOME_OVERLAY_AD.cta}
-              </span>
-            </div>
           </div>
         </div>
       )}

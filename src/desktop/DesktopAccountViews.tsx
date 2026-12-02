@@ -2,33 +2,31 @@ import { useEffect, useRef, useState, type ElementType, type ReactNode } from 'r
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import {
-  ArrowLeft,
   ArrowRight,
+  ArrowDownLeft,
+  ArrowUpRight,
   Bell,
   Building2,
+  Camera,
   CalendarDays,
   Check,
   CheckCircle2,
   ChevronRight,
-  CreditCard,
   Edit3,
   FileText,
   Gift,
   Heart,
   Home,
-  LockKeyhole,
+  Languages,
   LogOut,
   LocateFixed,
   LoaderCircle,
-  Mail,
   MapPin,
   MessageCircle,
-  Phone,
   Plus,
+  RefreshCw,
   Search,
-  Send,
   ShieldCheck,
-  Sparkles,
   Star,
   Trash2,
   User,
@@ -36,135 +34,80 @@ import {
   X,
 } from 'lucide-react'
 import type { Screen } from '../context/NavContext'
-import { useHelpyData } from '../context/HelpyDataContext'
-import { hasHelpyUserSession, helpyApi } from '../api/helpy'
+import { useHelpyData, type LiveAddress } from '../context/HelpyDataContext'
+import { getHelpyAccessToken, hasHelpyUserSession, helpyApi, helpyNotificationId, isUnreadHelpyNotification, validHelpyProfilePhoto, type HelpyNotification } from '../api/helpy'
+import { localizedAccountField, useAccountText, type AccountMessage } from '../lib/desktopAccountText'
+import { getCustomerLanguage, setCustomerLanguage, type CustomerLanguage } from '../lib/customerLanguage'
+import { useDesktopSaved } from './DesktopSaved'
 
 type Navigate = (screen: Screen, params?: any) => void
 
 export type DesktopAccountViewsProps = {
-  screen: Screen
+  screen: 'profile' | 'wallet' | 'addresses' | 'notifications'
   navigate: Navigate
 }
 
 type AccountScreen = 'profile' | 'wallet' | 'favorites' | 'addresses' | 'notifications' | 'contact-us' | 'terms' | 'privacy'
 
-type Address = {
-  id: number
-  label: string
-  address: string
-  detail: string
-  icon: 'home' | 'work' | 'other'
-  primary?: boolean
-}
-
-const accountItems: Array<{ screen: AccountScreen; label: string; icon: ElementType }> = [
+const accountItems: Array<{ screen: AccountScreen; label: AccountMessage; icon: ElementType }> = [
   { screen: 'profile', label: 'My profile', icon: User },
   { screen: 'wallet', label: 'Wallet', icon: Wallet },
   { screen: 'favorites', label: 'Saved services', icon: Heart },
   { screen: 'addresses', label: 'Saved addresses', icon: MapPin },
 ]
 
-const helpItems: Array<{ screen: AccountScreen; label: string; icon: ElementType }> = [
+const helpItems: Array<{ screen: AccountScreen; label: AccountMessage; icon: ElementType }> = [
   { screen: 'contact-us', label: 'Help centre', icon: MessageCircle },
   { screen: 'terms', label: 'Terms of service', icon: FileText },
   { screen: 'privacy', label: 'Privacy & data', icon: ShieldCheck },
 ]
 
-// Retained only for legacy dialog components below. Live account views do not
-// use sample records or locally-mutated payment/address data.
-const initialAddresses: Address[] = []
-const favouriteProviders: any[] = []
-const transactions: any[] = []
-
-
-const legalSections = {
-  terms: [
-    ['1. Acceptance of terms', 'By creating an account or booking through Helpy, you agree to these Terms of Service and our Privacy Policy.'],
-    ['2. How Helpy works', 'Helpy connects customers with independent local service providers. We make discovery, booking and payments simpler, while providers remain responsible for delivering their services.'],
-    ['3. Your bookings', 'Please provide accurate booking, contact and location information. Some services may have provider-specific timing or cancellation requirements, shown before you confirm.'],
-    ['4. Payments & refunds', 'Payments are processed securely. Eligible refunds are handled in line with the relevant provider’s cancellation policy and the terms shown at checkout.'],
-    ['5. Respectful use', 'Treat providers, support staff and other users respectfully. Fraud, harassment, misuse of the platform or inaccurate account details may lead to account restrictions.'],
-    ['6. Questions about these terms', 'If something is unclear, our support team is ready to help before or after you make a booking.'],
-  ],
-  privacy: [
-    ['What we collect', 'We collect the account, contact, location and booking details needed to deliver a smooth service experience and keep the platform safe.'],
-    ['How we use your data', 'Your information helps us facilitate bookings, communicate updates, improve Helpy and prevent fraud or misuse.'],
-    ['When we share it', 'We share only the details a provider needs to fulfil your booking. We do not sell personal information to advertisers.'],
-    ['Your choices', 'You can update account details, communication preferences and saved addresses from your account. You may also ask us about access, correction or deletion.'],
-    ['Security', 'We use appropriate technical and organisational controls to protect your data. Payment details are handled through secure payment providers.'],
-    ['Contact our privacy team', 'For privacy questions or requests, contact support through the Help centre and select “Privacy & data”.'],
-  ],
-} as const
-
-/**
- * Desktop-only account pages. The surrounding desktop shell provides the global
- * header and footer; this component supplies a rich account rail and page body.
- */
 export default function DesktopAccountViews({ screen, navigate }: DesktopAccountViewsProps) {
-  if (!hasHelpyUserSession()) return <div className="rounded-[28px] border border-blue-100 bg-white px-6 py-20 text-center"><span className="mx-auto grid h-16 w-16 place-items-center rounded-3xl bg-blue-50 text-[#0967ff]"><User size={28}/></span><h1 className="mt-5 text-3xl font-black text-[#0b1637]">Sign in to view your account</h1><p className="mt-2 text-sm font-medium text-slate-500">Your profile and notifications are private.</p><button onClick={() => navigate('login')} className="mt-6 rounded-xl bg-[#0967ff] px-6 py-3 text-sm font-black text-white">Sign in</button></div>
-  const accountScreen: AccountScreen = isAccountScreen(screen) ? screen : 'profile'
-  // Notifications are a global destination from the header, not a nested profile setting.
-  if (accountScreen === 'notifications') return <NotificationsView navigate={navigate} />
-  const compactTop = accountScreen !== 'terms' && accountScreen !== 'privacy'
-
-  const content = (() => {
-    switch (accountScreen) {
-      case 'profile': return <ProfileView navigate={navigate} />
-      case 'wallet': return <WalletView />
-      case 'favorites': return <FavoritesView navigate={navigate} />
-      case 'addresses': return <AddressesView />
-      case 'contact-us': return <ContactView navigate={navigate} />
-      case 'terms': return <LegalView type="terms" navigate={navigate} />
-      case 'privacy': return <LegalView type="privacy" navigate={navigate} />
-      default: return <ProfileView navigate={navigate} />
-    }
-  })()
-
-  return (
-    <div className="mx-auto flex min-h-[calc(100dvh-122px)] max-w-[1280px] flex-col lg:min-h-[calc(100dvh-138px)]">
-        {!compactTop && <div className="mb-7 flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-500">
-          <button onClick={() => navigate('home')} className="transition hover:text-[#0967ff]">Home</button>
-          <ChevronRight size={15} className="text-slate-300" />
-          <span className="text-slate-800">My account</span>
-        </div>}
-        <div data-account-layout className={`mb-8 ${accountScreen === 'profile' ? '' : 'grid grid-cols-[204px_minmax(0,1fr)] items-start gap-6 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-7 xl:grid-cols-[240px_minmax(0,1fr)] xl:gap-8'}`}>
-          {accountScreen !== 'profile' && <AccountRail active={accountScreen} navigate={navigate} />}
-          <div className="min-w-0">{content}</div>
-        </div>
-        <AccountLegalFooter navigate={navigate} />
+  const { t } = useAccountText()
+  if (!hasHelpyUserSession()) return <div className="rounded-[28px] border border-blue-100 bg-white px-6 py-20 text-center">
+    <span className="mx-auto grid h-16 w-16 place-items-center rounded-3xl bg-blue-50 text-[#0967ff]"><User size={28} /></span>
+    <h1 className="mt-5 text-3xl font-black text-[#0b1637]">{t('Sign in to view your account')}</h1>
+    <p className="mt-2 text-sm font-medium text-slate-500">{t('Your profile and notifications are private.')}</p>
+    <button onClick={() => navigate('login', { returnTo: { screen } })} className="mt-6 rounded-xl bg-[#0967ff] px-6 py-3 text-sm font-black text-white">{t('Sign in')}</button>
+  </div>
+  if (screen === 'notifications') return <NotificationsView navigate={navigate} />
+  const active = screen === 'wallet' || screen === 'addresses' ? screen : 'profile'
+  return <div className="mx-auto flex min-h-[calc(100dvh-122px)] max-w-[1280px] flex-col lg:min-h-[calc(100dvh-138px)]">
+    <div data-account-layout className={active === 'profile' ? 'mb-8' : 'mb-8 grid grid-cols-[204px_minmax(0,1fr)] items-start gap-6 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-7 xl:grid-cols-[240px_minmax(0,1fr)] xl:gap-8'}>
+      {active !== 'profile' && <AccountRail active={active} navigate={navigate} />}
+      <div className="min-w-0">{active === 'wallet' ? <WalletView /> : active === 'addresses' ? <AddressesView /> : <ProfileView navigate={navigate} />}</div>
     </div>
-  )
-}
-
-function isAccountScreen(screen: Screen): screen is AccountScreen {
-  return ['profile', 'wallet', 'favorites', 'addresses', 'notifications', 'contact-us', 'terms', 'privacy'].includes(screen)
+    <AccountLegalFooter navigate={navigate} />
+  </div>
 }
 
 function AccountRail({ active, navigate }: { active: AccountScreen; navigate: Navigate }) {
+  const { t } = useAccountText()
   const signOut = () => {
-    helpyApi.clearSession()
-    window.location.assign(`${window.location.pathname}${window.location.search}#home`)
+    void helpyApi.signOut()
+    navigate('home')
   }
   return (
     <aside className="sticky top-24 h-fit min-w-0 overflow-hidden rounded-2xl border border-blue-100 bg-white shadow-sm">
-      <nav className="p-2" aria-label="Account navigation">
+      <nav className="p-2" aria-label={t("Account navigation")}>
         <div className="space-y-1">
           {accountItems.map(({ screen, label, icon: Icon }) => {
             const current = active === screen
-            return <button key={screen} onClick={() => navigate(screen)} aria-current={current ? 'page' : undefined} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3.5 text-left text-sm font-bold ${current ? 'bg-blue-50 text-[#0967ff]' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}>
+            return <button key={screen} onClick={() => navigate(screen)} aria-current={current ? 'page' : undefined} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3.5 text-start text-sm font-bold ${current ? 'bg-blue-50 text-[#0967ff]' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}>
               <Icon size={19} className="shrink-0" />
-              <span className="min-w-0">{label}</span>
+              <span className="min-w-0">{t(label)}</span>
             </button>
           })}
         </div>
       </nav>
-      <div className="border-t border-slate-100 p-2"><button onClick={signOut} className="flex w-full items-center gap-3 rounded-xl px-3 py-3.5 text-left text-sm font-bold text-slate-500 hover:bg-slate-50 hover:text-[#0967ff]"><LogOut size={19} className="shrink-0" />Sign out</button></div>
+      <div className="border-t border-slate-100 p-2"><button onClick={signOut} className="flex w-full items-center gap-3 rounded-xl px-3 py-3.5 text-start text-sm font-bold text-slate-500 hover:bg-slate-50 hover:text-[#0967ff]"><LogOut size={19} className="shrink-0" />{t("Sign out")}</button></div>
     </aside>
   )
 }
 
 function AccountLegalFooter({ navigate }: { navigate: Navigate }) {
-  return <footer className="mt-auto border-t border-slate-200 pt-5"><nav className="flex flex-wrap gap-x-6 gap-y-3" aria-label="Support and legal">{helpItems.map(({ screen, label, icon: Icon }) => <button key={screen} onClick={() => navigate(screen)} className="inline-flex items-center gap-2 text-sm font-bold text-slate-500 hover:text-[#0967ff]"><Icon size={16} />{label}</button>)}<a href="/delete-account/" className="inline-flex items-center gap-2 text-sm font-bold text-slate-500 hover:text-[#0967ff]"><Trash2 size={16} />Delete account</a></nav></footer>
+  const { t } = useAccountText()
+  return <footer className="mt-auto border-t border-slate-200 pt-5"><nav className="flex flex-wrap gap-x-6 gap-y-3" aria-label={t("Support and legal")}>{helpItems.map(({ screen, label, icon: Icon }) => <button key={screen} onClick={() => navigate(screen)} className="inline-flex items-center gap-2 text-sm font-bold text-slate-500 hover:text-[#0967ff]"><Icon size={16} />{t(label)}</button>)}<a href="/delete-account/" className="inline-flex items-center gap-2 text-sm font-bold text-slate-500 hover:text-[#0967ff]"><Trash2 size={16} />{t("Delete account")}</a></nav></footer>
 }
 
 function PageHeading({ title, action, icon: Icon }: { eyebrow?: string; title: string; description?: string; action?: ReactNode; icon?: ElementType }) {
@@ -172,199 +115,462 @@ function PageHeading({ title, action, icon: Icon }: { eyebrow?: string; title: s
 }
 
 function ProfileView({ navigate }: { navigate: Navigate }) {
+  const { t, locale, intlLocale, number, money: formatMoney, error: profileError } = useAccountText()
   const data = useHelpyData()
+  const { saved: savedCatalog } = useDesktopSaved()
+  const savedServiceCount = savedCatalog.services.length
   const [editing, setEditing] = useState(false)
   const [saved, setSaved] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
-  const [form, setForm] = useState({ name: '', email: '', phone: '' })
+  const [form, setForm] = useState({ name: '', nameAr: '', email: '', phone: '' })
+  const [photo, setPhoto] = useState<File>()
+  const [photoPreview, setPhotoPreview] = useState('')
+  const [failedImage, setFailedImage] = useState('')
+  const savingRef = useRef(false)
   const profile = data.profile
+  const name = profile && (localizedAccountField(profile.raw, locale, 'name') || profile.name)
+  const image = photoPreview || profile?.image
+  const completion = [profile?.name, profile?.email, profile?.phone].filter(value => value?.trim()).length / 3
 
   useEffect(() => {
-    if (profile && !editing) setForm({ name: profile.name, email: profile.email, phone: profile.phone })
+    if (profile && !editing) {
+      setForm({ name: profile.name, nameAr: textOf(profile.raw, 'name_ar', 'name_arabic'), email: profile.email, phone: profile.phone })
+    }
   }, [profile, editing])
+  useEffect(() => {
+    if (!photo) { setPhotoPreview(''); return }
+    const url = URL.createObjectURL(photo)
+    setPhotoPreview(url)
+    return () => URL.revokeObjectURL(url)
+  }, [photo])
+  useEffect(() => {
+    if (!saved) return
+    const timer = window.setTimeout(() => setSaved(false), 2600)
+    return () => window.clearTimeout(timer)
+  }, [saved])
 
+  const setField = (key: keyof typeof form, value: string) => {
+    setForm(current => ({ ...current, [key]: value }))
+    setError('')
+  }
   const saveProfile = async () => {
-    setSaving(true); setError('')
+    if (!profile || savingRef.current) return
+    const name = form.name.trim()
+    const email = (profile.email || form.email).trim().toLowerCase()
+    const phoneNumber = (profile.phone || form.phone).replace(/[٠-٩۰-۹]/g, digit => String(digit.charCodeAt(0) & 15))
+      .trim().replace(/^\+/, '').replace(/[\s()-]/g, '')
+    if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !/^\d{8,15}$/.test(phoneNumber)) {
+      setError(t('Enter your name, a valid email, and a phone number with its country code.'))
+      return
+    }
+    savingRef.current = true
+    setSaving(true)
+    setError('')
     try {
-      await data.updateProfile({ name: form.name, email: form.email, phoneNumber: form.phone, aboutMe: profile?.about || '' })
-      setEditing(false); setSaved(true); window.setTimeout(() => setSaved(false), 2600)
+      await data.updateProfile({ name, nameAr: form.nameAr.trim(), email, phoneNumber, aboutMe: profile.about, photo })
+      setPhoto(undefined)
+      setEditing(false)
+      setSaved(true)
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Unable to update your profile.')
-    } finally { setSaving(false) }
+      setError(profileError(cause, 'Unable to update your profile.'))
+    } finally {
+      savingRef.current = false
+      setSaving(false)
+    }
   }
 
-  const nextBooking = data.bookings.find(booking => !/completed|cancelled|canceled/i.test(booking.status)) || data.bookings[0]
+  const nextBooking = data.bookings.find(booking => ['confirmed', 'requested', 'in-progress'].includes(booking.state))
   const latestWallet = data.walletHistory[0] ? asRecord(data.walletHistory[0]) : null
-  const unreadNotifications = data.notifications.filter(value => {
-    const row = asRecord(value)
-    return row.read_at === null || row.read_at === undefined ? row.is_read !== true && row.is_read !== 1 && row.status !== 'read' : false
-  }).length
+  const unreadNotifications = data.notifications.filter(isUnreadHelpyNotification).length
 
   return <>
-    <PageHeading title="My profile" icon={User} action={<div className="flex shrink-0 items-center gap-2">{editing && <button disabled={saving} onClick={() => { setEditing(false); setError('') }} className="rounded-xl border border-blue-100 bg-white px-4 py-2.5 text-sm font-bold text-slate-600 disabled:opacity-60">Cancel</button>}<button disabled={saving || data.accountLoading || !profile} onClick={() => editing ? void saveProfile() : setEditing(true)} className="inline-flex items-center gap-2 rounded-xl bg-[#0967ff] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#0759df] disabled:opacity-60"><Edit3 size={16} />{saving ? 'Saving…' : editing ? 'Save changes' : 'Edit profile'}</button></div>} />
-    {saved && <div role="status" className="mb-5 flex items-center gap-2 rounded-2xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-700"><CheckCircle2 size={17} />Your profile changes have been saved.</div>}
+    <PageHeading title={t('My profile')} icon={User} action={<div className="flex shrink-0 items-center gap-2">
+      {editing && <button disabled={saving} onClick={() => { setEditing(false); setPhoto(undefined); setError('') }}
+        className="rounded-xl border border-blue-100 bg-white px-4 py-2.5 text-sm font-bold text-slate-600 disabled:opacity-60">{t('Cancel')}</button>}
+      <button disabled={saving || data.accountLoading || !profile}
+        onClick={() => { if (editing) void saveProfile(); else { setSaved(false); setEditing(true) } }}
+        className="inline-flex items-center gap-2 rounded-xl bg-[#0967ff] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#0759df] disabled:opacity-60">
+        <Edit3 size={16} />{saving ? t('Saving…') : editing ? t('Save changes') : t('Edit profile')}
+      </button>
+    </div>} />
+    {saved && <div role="status" className="mb-5 flex items-center gap-2 rounded-2xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-700">
+      <CheckCircle2 size={17} />{t('Your profile changes have been saved.')}
+    </div>}
     {error && <div role="alert" className="mb-5 rounded-2xl border border-rose-100 bg-rose-50 px-4 py-3 text-sm font-bold text-rose-600">{error}</div>}
-    <section aria-label="Profile overview" className="min-w-0 overflow-hidden rounded-[26px] border border-blue-100 bg-white shadow-sm">
-      {data.accountLoading && !profile ? <p role="status" className="p-6 text-sm font-semibold text-slate-500">Loading your profile…</p> : <><div className="flex flex-col gap-5 p-6 sm:flex-row sm:items-center"><span className="grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-[24px] bg-blue-50 text-2xl font-black text-[#0967ff]">{profile?.image ? <img src={profile.image} alt="" className="h-full w-full object-cover"/> : (profile?.name || 'H').slice(0, 1).toUpperCase()}</span><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h2 className="truncate text-xl font-black text-[#0b1637]">{profile?.name || 'Your Helpy account'}</h2><span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-black uppercase tracking-wide text-emerald-700"><Check size={12}/>Verified</span></div><p className="mt-1 truncate text-sm font-semibold text-slate-500">{profile?.email || 'Add your email address'}</p><p className="mt-1 text-sm font-semibold text-slate-500">{profile?.phone || 'Add your mobile number'}</p></div><div className="min-w-[170px]"><div className="flex items-center justify-between text-xs font-black text-slate-600"><span>Profile complete</span><span>{[form.name, form.email, form.phone].filter(Boolean).length * 33}%</span></div><div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-[#0967ff]" style={{ width: `${[form.name, form.email, form.phone].filter(Boolean).length * 33}%` }}/></div><p className="mt-2 text-xs font-medium text-slate-500">Keep your details ready for booking.</p></div></div><div className="border-t border-slate-100 p-6"><div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-5"><Field label="Full name" value={form.name} editing={editing} onChange={value => setForm(current => ({ ...current, name: value }))} /><Field label="Email address" value={form.email} editing={editing} type="email" onChange={value => setForm(current => ({ ...current, email: value }))} /><Field label="Mobile number" value={form.phone} editing={editing} type="tel" onChange={value => setForm(current => ({ ...current, phone: value }))} /></div></div></>}
+    <section aria-label={t('Profile overview')} className="min-w-0 overflow-hidden rounded-[26px] border border-blue-100 bg-white shadow-sm">
+      {!profile ? <div className="p-6 text-sm font-semibold text-slate-500">
+        {data.accountLoading ? <p role="status">{t('Loading your profile…')}</p> : <>
+          <p role="alert">{t('Couldn’t load your profile')}</p>
+          <button className="mt-2 font-bold text-[#0967ff] underline" onClick={() => { void data.refreshAccount() }}>{t('Try again')}</button>
+        </>}
+      </div> : <>
+        <div className="flex flex-wrap items-center gap-5 p-6">
+          <span className="grid aspect-square w-20 shrink-0 place-items-center overflow-hidden rounded-[24px] bg-blue-50 text-2xl font-black text-[#0967ff]">
+            {image && failedImage !== image ? <img src={image} alt="" className="h-full w-full object-cover" onError={() => setFailedImage(image)} />
+              : (name || 'H').slice(0, 1).toUpperCase()}
+          </span>
+          <div className="min-w-0 flex-1">
+            <h2 className="truncate text-xl font-black text-[#0b1637]"><bdi>{name || t('Your Helpy account')}</bdi></h2>
+            {editing ? <div className="mt-2 flex flex-wrap items-center gap-3">
+              <label className="cursor-pointer rounded-xl border border-blue-100 px-3 py-2 text-sm font-bold text-[#0967ff] focus-within:ring-2 focus-within:ring-blue-400">
+                <Camera className="me-1 inline" size={15} aria-hidden="true" />{t('Choose profile photo')}
+                <input type="file" accept="image/jpeg,image/png" className="sr-only" disabled={saving}
+                  aria-label={t('Choose profile photo')} onChange={event => {
+                    const file = event.currentTarget.files?.[0]
+                    event.currentTarget.value = ''
+                    if (!file) return
+                    if (!validHelpyProfilePhoto(file)) { setError(t('Choose a JPG or PNG photo up to 2 MB.')); return }
+                    setPhoto(file)
+                    setError('')
+                  }} />
+              </label>
+              {photo && <button type="button" disabled={saving} className="text-sm font-semibold text-slate-500 hover:text-[#0967ff]"
+                onClick={() => { setPhoto(undefined); setError('') }}>{t('Discard selected photo')}</button>}
+            </div> : <>
+              <p className="mt-1 truncate text-sm font-semibold text-slate-500">{profile.email ? <bdi dir="ltr">{profile.email}</bdi> : t('Add your email address')}</p>
+              <p className="mt-1 text-sm font-semibold text-slate-500">{profile.phone ? <bdi dir="ltr">{profile.phone}</bdi> : t('Add your mobile number')}</p>
+            </>}
+          </div>
+          <div className="min-w-[170px]">
+            <div className="flex items-center justify-between gap-4 text-xs font-black text-slate-600"><span>{t('Profile complete')}</span>
+              <span>{new Intl.NumberFormat(intlLocale, { style: 'percent' }).format(completion)}</span></div>
+            <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-[#0967ff]" style={{ width: (completion * 100) + '%' }} /></div>
+          </div>
+        </div>
+        <fieldset className="min-w-0 border-t border-slate-100 p-6" disabled={saving}>
+          <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-5">
+            <Field label={t('Full name')} value={editing ? form.name : name || form.name} editing={editing} onChange={value => setField('name', value)} />
+            {(editing || form.nameAr) && <Field label={t('Name in Arabic')} value={form.nameAr} editing={editing} onChange={value => setField('nameAr', value)} />}
+            <Field label={t('Email address')} value={form.email} editing={editing && !profile.email} type="email" onChange={value => setField('email', value)} />
+            <Field label={t('Mobile number')} value={form.phone} editing={editing && !profile.phone} type="tel" onChange={value => setField('phone', value)} />
+          </div>
+        </fieldset>
+      </>}
     </section>
     <section className="mt-6 grid gap-5 lg:grid-cols-3">
-      <button onClick={() => navigate('orders')} className="min-w-0 rounded-[24px] border border-blue-100 bg-white p-5 text-left shadow-sm transition hover:border-blue-200 hover:shadow-md"><div className="flex items-center justify-between gap-3"><span className="inline-flex items-center gap-2 text-sm font-black text-[#0b1637]"><CalendarDays size={18} className="text-[#0967ff]"/>Upcoming booking</span><ArrowRight size={17} className="text-[#0967ff]"/></div>{nextBooking ? <div className="mt-5"><p className="truncate text-base font-black text-[#0b1637]">{nextBooking.service}</p><p className="mt-1 truncate text-sm font-semibold text-slate-500">{nextBooking.provider}</p><p className="mt-4 text-xs font-black text-[#0967ff]">{[nextBooking.date, nextBooking.time].filter(Boolean).join(' · ') || nextBooking.status}</p></div> : <p className="mt-5 text-sm font-semibold leading-6 text-slate-500">No upcoming booking yet. Explore services when you are ready.</p>}</button>
-      <button onClick={() => navigate('wallet')} className="min-w-0 rounded-[24px] border border-blue-100 bg-white p-5 text-left shadow-sm transition hover:border-blue-200 hover:shadow-md"><div className="flex items-center justify-between gap-3"><span className="inline-flex items-center gap-2 text-sm font-black text-[#0b1637]"><Wallet size={18} className="text-[#0967ff]"/>Helpy wallet</span><ArrowRight size={17} className="text-[#0967ff]"/></div><p className="mt-5 text-2xl font-black tracking-tight text-[#0b1637]">QAR {money(profile?.wallet)}</p><p className="mt-1 text-sm font-semibold text-slate-500">Available balance</p><p className="mt-4 truncate text-xs font-bold text-slate-500">{latestWallet ? textOf(latestWallet, 'title', 'description', 'remarks', 'transaction_type_text') || 'Latest wallet activity' : 'No wallet activity yet'}</p></button>
-      <button onClick={() => navigate('addresses')} className="min-w-0 rounded-[24px] border border-blue-100 bg-white p-5 text-left shadow-sm transition hover:border-blue-200 hover:shadow-md"><div className="flex items-center justify-between gap-3"><span className="inline-flex items-center gap-2 text-sm font-black text-[#0b1637]"><MapPin size={18} className="text-[#0967ff]"/>Saved addresses</span><ArrowRight size={17} className="text-[#0967ff]"/></div>{data.addresses[0] ? <div className="mt-5"><p className="text-base font-black text-[#0b1637]">{data.addresses[0].title || 'Saved location'}</p><p className="mt-1 line-clamp-2 text-sm font-semibold leading-6 text-slate-500">{data.addresses[0].address || 'Address details are ready for checkout.'}</p><p className="mt-4 text-xs font-black text-[#0967ff]">{data.addresses.length} saved {data.addresses.length === 1 ? 'address' : 'addresses'}</p></div> : <p className="mt-5 text-sm font-semibold leading-6 text-slate-500">Save an address once for faster checkout.</p>}</button>
+      <button onClick={() => navigate('orders')} className="min-w-0 rounded-[24px] border border-blue-100 bg-white p-5 text-start shadow-sm transition hover:border-blue-200 hover:shadow-md"><div className="flex items-center justify-between gap-3"><span className="inline-flex items-center gap-2 text-sm font-black text-[#0b1637]"><CalendarDays size={18} className="text-[#0967ff]"/>{t("Upcoming booking")}</span><ArrowRight size={17} className="text-[#0967ff] rtl:rotate-180"/></div>{nextBooking ? <div className="mt-5"><p className="truncate text-base font-black text-[#0b1637]">{nextBooking.service}</p><p className="mt-1 truncate text-sm font-semibold text-slate-500">{nextBooking.provider}</p><p className="mt-4 text-xs font-black text-[#0967ff]">{[nextBooking.date, nextBooking.time].filter(Boolean).join(' · ') || nextBooking.status}</p></div> : <p className="mt-5 text-sm font-semibold leading-6 text-slate-500">{t("No upcoming booking yet. Explore services when you are ready.")}</p>}</button>
+      <button onClick={() => navigate('wallet')} className="min-w-0 rounded-[24px] border border-blue-100 bg-white p-5 text-start shadow-sm transition hover:border-blue-200 hover:shadow-md"><div className="flex items-center justify-between gap-3"><span className="inline-flex items-center gap-2 text-sm font-black text-[#0b1637]"><Wallet size={18} className="text-[#0967ff]"/>{t("Helpy wallet")}</span><ArrowRight size={17} className="text-[#0967ff] rtl:rotate-180"/></div><p className="mt-5 text-2xl font-black tracking-tight text-[#0b1637]">{profile?.wallet == null ? '—' : formatMoney(profile.wallet)}</p><p className="mt-1 text-sm font-semibold text-slate-500">{t("Available balance")}</p><p className="mt-4 truncate text-xs font-bold text-slate-500">{latestWallet ? localizedAccountField(latestWallet, locale, 'title', 'description', 'remarks', 'transaction_type_text') || t('Latest wallet activity') : t(data.walletHistoryError ? 'Couldn’t load wallet history' : 'No wallet activity yet')}</p></button>
+      <button onClick={() => navigate('addresses')} className="min-w-0 rounded-[24px] border border-blue-100 bg-white p-5 text-start shadow-sm transition hover:border-blue-200 hover:shadow-md"><div className="flex items-center justify-between gap-3"><span className="inline-flex items-center gap-2 text-sm font-black text-[#0b1637]"><MapPin size={18} className="text-[#0967ff]"/>{t("Saved addresses")}</span><ArrowRight size={17} className="text-[#0967ff] rtl:rotate-180"/></div>{data.addresses[0] ? <div className="mt-5"><p className="text-base font-black text-[#0b1637]">{displayAddressTitle(data.addresses[0], locale, t)}</p><p className="mt-1 line-clamp-2 text-sm font-semibold leading-6 text-slate-500">{displayAddressText(data.addresses[0], locale) || t('Address details are ready for checkout.')}</p><p className="mt-4 text-xs font-black text-[#0967ff]">{t(data.addresses.length === 1 ? '{count} saved address' : '{count} saved addresses', { count: number(data.addresses.length) })}</p></div> : <p className="mt-5 text-sm font-semibold leading-6 text-slate-500">{t("Save an address once for faster checkout.")}</p>}</button>
     </section>
-    <section className="mt-6 rounded-[26px] border border-blue-100 bg-white p-6 shadow-sm"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-black text-[#0b1637]">Your account</h2><p className="mt-1 text-sm font-medium text-slate-500">Everything important, in one place.</p></div><button onClick={() => navigate('notifications')} className="inline-flex items-center gap-2 text-sm font-black text-[#0967ff]"><Bell size={17}/>{unreadNotifications ? `${unreadNotifications} new updates` : 'Notifications'}<ArrowRight size={15}/></button></div><div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3"><ProfileShortcut icon={<Heart size={18}/>} title="Saved services" detail={data.favorites.length ? `${data.favorites.length} saved for later` : 'Keep providers you love close'} onClick={() => navigate('favorites')} /><ProfileShortcut icon={<Bell size={18}/>} title="Booking updates" detail={unreadNotifications ? `${unreadNotifications} unread notification${unreadNotifications === 1 ? '' : 's'}` : 'You are all caught up'} onClick={() => navigate('notifications')} /><ProfileShortcut icon={<MessageCircle size={18}/>} title="Help & support" detail="Chat with Helpy when you need us" onClick={() => navigate('contact-us')} /></div></section>
+    <section className="mt-6 rounded-[26px] border border-blue-100 bg-white p-6 shadow-sm"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-black text-[#0b1637]">{t("Your account")}</h2><p className="mt-1 text-sm font-medium text-slate-500">{t("Everything important, in one place.")}</p></div><button onClick={() => navigate('notifications')} className="inline-flex items-center gap-2 text-sm font-black text-[#0967ff]"><Bell size={17}/>{unreadNotifications ? t('{count} new updates', { count: number(unreadNotifications) }) : t('Notifications')}<ArrowRight size={15} className="rtl:rotate-180"/></button></div><div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3"><ProfileShortcut icon={<Heart size={18}/>} title={t("Saved services")} detail={savedServiceCount ? t('{count} saved for later', { count: number(savedServiceCount) }) : t('Keep providers you love close')} onClick={() => navigate('favorites')} /><ProfileShortcut icon={<Bell size={18}/>} title={t("Booking updates")} detail={unreadNotifications ? t(unreadNotifications === 1 ? '{count} unread notification' : '{count} unread notifications', { count: number(unreadNotifications) }) : t('You are all caught up')} onClick={() => navigate('notifications')} /><ProfileShortcut icon={<MessageCircle size={18}/>} title={t("Help & support")} detail={t("Chat with Helpy when you need us")} onClick={() => navigate('contact-us')} /></div></section>
+    {profile && <AccountLanguagePreference savedLanguage={profile.raw.language} refreshAccount={data.refreshAccount} />}
   </>
+}
+
+function AccountLanguagePreference({ savedLanguage, refreshAccount }: {
+  savedLanguage: unknown
+  refreshAccount: () => Promise<void>
+}) {
+  const { locale, t } = useAccountText()
+  const [confirmed, setConfirmed] = useState<CustomerLanguage>()
+  const [selection, setSelection] = useState<CustomerLanguage>()
+  const [saving, setSaving] = useState(false)
+  const [notice, setNotice] = useState<'saved' | 'error'>()
+  const writing = useRef(false)
+  const accountLanguage = confirmed ?? (savedLanguage === 'en' || savedLanguage === 'ar' ? savedLanguage : undefined)
+  const selected = selection ?? accountLanguage ?? locale
+  const alreadyApplied = selected === accountLanguage && selected === locale
+
+  useEffect(() => {
+    if (confirmed === savedLanguage) setConfirmed(undefined)
+  }, [confirmed, savedLanguage])
+
+  const save = async () => {
+    const token = hasHelpyUserSession() ? getHelpyAccessToken() : null
+    if (!token || alreadyApplied || writing.current) return
+    writing.current = true
+    setSaving(true)
+    setNotice(undefined)
+    try {
+      if (selected !== accountLanguage) await helpyApi.updateCustomerLanguage(selected, token)
+      if (!hasHelpyUserSession() || getHelpyAccessToken() !== token) return
+      setConfirmed(selected)
+      if (getCustomerLanguage() !== selected) setCustomerLanguage(selected)
+      else if (selected !== accountLanguage) await refreshAccount()
+      setNotice('saved')
+      setSelection(undefined)
+    } catch {
+      if (getHelpyAccessToken() === token) setNotice('error')
+    } finally {
+      writing.current = false
+      setSaving(false)
+    }
+  }
+
+  return <form aria-labelledby="account-language-title" onSubmit={event => { event.preventDefault(); void save() }}
+    className="mt-6 rounded-[26px] border border-blue-100 bg-white p-6 shadow-sm">
+    <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="min-w-0">
+        <h2 id="account-language-title" className="flex items-center gap-2 text-lg font-black text-[#0b1637]">
+          <Languages size={18} className="shrink-0 text-[#0967ff]" aria-hidden="true" />{t('Account language')}
+        </h2>
+        <p className="mt-1 text-sm font-medium text-slate-600">{t('Save your preferred language to your Helpy account and use it on this website.')}</p>
+      </div>
+      <fieldset disabled={saving} className="flex min-w-0 flex-wrap items-center gap-2.5">
+        <select aria-labelledby="account-language-title" value={selected} onChange={event => {
+          setSelection(event.target.value === 'ar' ? 'ar' : 'en')
+          setNotice(undefined)
+        }} className="h-11 rounded-xl border border-blue-100 bg-blue-50/50 px-3 text-sm font-bold text-[#0b1637] outline-none focus:border-[#0967ff] focus:ring-2 focus:ring-blue-100">
+          <option value="en" lang="en">English</option>
+          <option value="ar" lang="ar">العربية</option>
+        </select>
+        <button type="submit" disabled={alreadyApplied} className="h-11 rounded-xl bg-[#0967ff] px-4 text-sm font-bold text-white hover:bg-[#0759df] disabled:opacity-60">
+          {t(saving ? 'Saving language…' : 'Save language')}
+        </button>
+      </fieldset>
+    </div>
+    {notice && <p role={notice === 'error' ? 'alert' : 'status'} className={'mt-3 text-sm font-semibold ' + (notice === 'error' ? 'text-rose-700' : 'text-emerald-700')}>
+      {t(notice === 'error' ? 'Couldn’t save your language preference. Try again.' : 'Your language preference is saved.')}
+    </p>}
+  </form>
 }
 
 function ProfileShortcut({ icon, title, detail, onClick }: { icon: ReactNode; title: string; detail: string; onClick: () => void }) {
-  return <button onClick={onClick} className="flex min-w-0 items-center gap-3 rounded-2xl border border-slate-100 bg-[#fbfdff] p-4 text-left transition hover:border-blue-100 hover:bg-blue-50"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-blue-50 text-[#0967ff]">{icon}</span><span className="min-w-0 flex-1"><span className="block text-sm font-black text-[#0b1637]">{title}</span><span className="mt-0.5 block truncate text-xs font-semibold text-slate-500">{detail}</span></span><ChevronRight size={17} className="shrink-0 text-slate-400"/></button>
-}
-
-function LegacyWalletView() {
-  const [balance, setBalance] = useState(855)
-  const [dialog, setDialog] = useState<'topup' | 'withdraw' | null>(null)
-  const [amount, setAmount] = useState('200')
-  const [method, setMethod] = useState<'Visa •••• 4242' | 'Debit •••• 2201'>('Visa •••• 4242')
-  const [notice, setNotice] = useState('')
-  const formattedBalance = new Intl.NumberFormat('en-QA', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(balance)
-  const submit = () => {
-    const parsed = Number(amount)
-    if (!parsed || parsed <= 0 || (dialog === 'withdraw' && parsed > balance)) {
-      setNotice(dialog === 'withdraw' ? 'Enter an amount within your available balance.' : 'Enter a valid amount to continue.')
-      return
-    }
-    setBalance(current => dialog === 'topup' ? current + parsed : current - parsed)
-    setNotice(dialog === 'topup' ? `QAR ${parsed.toFixed(2)} was added to your wallet.` : `Your QAR ${parsed.toFixed(2)} withdrawal is being processed.`)
-    setDialog(null)
-  }
-  return <>
-    <PageHeading eyebrow="Helpy wallet" title="Pay your way" description="A simple balance for faster checkout, secure payments and refunds in one place." action={<button onClick={() => setDialog('topup')} className="inline-flex items-center gap-2 rounded-xl bg-[#0967ff] px-4 py-3 text-sm font-black text-white shadow-lg shadow-blue-200 transition hover:bg-[#0759df]"><Plus size={17} />Add funds</button>} />
-    {notice && <div role="status" className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-700"><span className="flex items-center gap-2"><CheckCircle2 size={17} />{notice}</span><button onClick={() => setNotice('')} aria-label="Dismiss message"><X size={16} /></button></div>}
-    <section className="relative overflow-hidden rounded-[30px] bg-[linear-gradient(120deg,#073f9e_0%,#0967ff_53%,#38a3ff_100%)] p-7 text-white shadow-[0_24px_55px_rgba(9,103,255,.28)] sm:p-8"><div className="absolute -right-10 -top-20 h-64 w-64 rounded-full border-[26px] border-white/10" /><div className="absolute bottom-0 right-20 h-24 w-72 rounded-full bg-cyan-300/20 blur-2xl" /><div className="relative grid gap-6 lg:grid-cols-[1fr_auto]"><div><div className="flex items-center gap-2 text-sm font-bold text-blue-100"><Wallet size={17} />Available balance</div><p className="mt-4 text-4xl font-black tracking-[-.04em] sm:text-5xl">QAR {formattedBalance}</p><p className="mt-2 text-sm font-semibold text-blue-100">Ready for your next booking</p></div><div className="flex items-end gap-3"><button onClick={() => setDialog('topup')} className="rounded-xl bg-white px-5 py-3 text-sm font-black text-[#0967ff] shadow-lg shadow-blue-950/10 transition">Top up</button><button onClick={() => setDialog('withdraw')} className="rounded-xl border border-white/35 bg-white/10 px-5 py-3 text-sm font-black text-white transition hover:bg-white/20">Withdraw</button></div></div></section>
-    <section className="mt-6 grid gap-6 2xl:grid-cols-[minmax(0,1fr)_320px]"><div className="overflow-hidden rounded-[26px] border border-blue-100 bg-white shadow-sm"><div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-6 py-5"><div><h2 className="text-lg font-black text-[#0b1637]">Recent activity</h2><p className="mt-1 text-sm font-medium text-slate-500">Every wallet movement, clearly itemised.</p></div><button className="text-sm font-black text-[#0967ff]">Download statement</button></div><div className="divide-y divide-slate-100">{transactions.map(({ label, merchant, date, amount: transactionAmount, positive, icon: Icon }) => <div key={label} className="flex items-center gap-4 px-6 py-4"><span className={`grid h-11 w-11 place-items-center rounded-2xl ${positive ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-500'}`}><Icon size={18} /></span><div className="min-w-0 flex-1"><p className="text-sm font-black text-[#0b1637]">{label}</p><p className="mt-0.5 truncate text-xs font-semibold text-slate-500">{merchant} · {date}</p></div><p className={`text-sm font-black ${positive ? 'text-emerald-600' : 'text-slate-800'}`}>{transactionAmount}</p></div>)}</div></div>
-      <div className="rounded-[26px] border border-blue-100 bg-white p-6 shadow-sm"><div className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-blue-50 text-[#0967ff]"><CreditCard size={19} /></span><div><h2 className="text-base font-black text-[#0b1637]">Payment method</h2><p className="text-xs font-semibold text-slate-500">Used for wallet top ups</p></div></div><div className="mt-6 rounded-2xl border border-slate-100 bg-slate-50 p-4"><div className="flex items-center justify-between"><span className="rounded-md bg-white px-2 py-1 text-[11px] font-black text-[#0967ff] shadow-sm">VISA</span><span className="text-xs font-black text-slate-500">Primary</span></div><p className="mt-5 text-lg font-black tracking-[.14em] text-[#0b1637]">•••• 4242</p><p className="mt-2 text-xs font-bold text-slate-500">Siraj Sayed · Expires 08/28</p></div><button onClick={() => setDialog('topup')} className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl border border-blue-100 py-3 text-sm font-black text-[#0967ff] transition hover:bg-blue-50"><Plus size={16} />Use another card</button><div className="mt-5 flex items-start gap-2 rounded-xl bg-blue-50 p-3 text-xs font-semibold leading-5 text-slate-600"><LockKeyhole size={15} className="mt-0.5 shrink-0 text-[#0967ff]" />Your card details are securely handled by our payment partner.</div></div></section>
-    {dialog && <WalletDialog kind={dialog} amount={amount} setAmount={setAmount} method={method} setMethod={setMethod} balance={balance} onClose={() => { setDialog(null); setNotice('') }} onSubmit={submit} />}
-  </>
-}
-
-function WalletDialog({ kind, amount, setAmount, method, setMethod, balance, onClose, onSubmit }: { kind: 'topup' | 'withdraw'; amount: string; setAmount: (value: string) => void; method: 'Visa •••• 4242' | 'Debit •••• 2201'; setMethod: (value: 'Visa •••• 4242' | 'Debit •••• 2201') => void; balance: number; onClose: () => void; onSubmit: () => void }) {
-  const isTopup = kind === 'topup'
-  return <div className="fixed inset-0 z-[70] grid place-items-center bg-[#091737]/45 px-4 py-6 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="wallet-dialog-title"><div className="w-full max-w-md rounded-[28px] bg-white p-6 shadow-2xl"><div className="flex items-start justify-between gap-4"><div><p className="text-[11px] font-black uppercase tracking-[.15em] text-[#0967ff]">Helpy wallet</p><h2 id="wallet-dialog-title" className="mt-1 text-2xl font-black text-[#0b1637]">{isTopup ? 'Top up your balance' : 'Withdraw your funds'}</h2><p className="mt-2 text-sm leading-6 font-medium text-slate-500">{isTopup ? 'Choose an amount and payment method.' : `Available to withdraw: QAR ${balance.toFixed(2)}`}</p></div><button onClick={onClose} className="rounded-full bg-slate-100 p-2 text-slate-500" aria-label="Close"><X size={18} /></button></div><label className="mt-6 block"><span className="text-xs font-black text-slate-600">Amount in QAR</span><div className="mt-2 flex items-center rounded-xl border border-blue-100 bg-blue-50/50 px-4 focus-within:border-[#0967ff] focus-within:ring-2 focus-within:ring-blue-100"><span className="text-lg font-black text-[#0967ff]">QAR</span><input value={amount} onChange={event => setAmount(event.target.value.replace(/[^0-9.]/g, ''))} inputMode="decimal" className="h-14 w-full bg-transparent px-3 text-xl font-black text-[#0b1637] outline-none" aria-label="Amount in QAR" /></div></label><div className="mt-3 flex gap-2">{[100, 200, 500].map(value => <button key={value} onClick={() => setAmount(String(value))} className={`rounded-lg border px-3 py-2 text-xs font-black transition ${amount === String(value) ? 'border-[#0967ff] bg-blue-50 text-[#0967ff]' : 'border-slate-100 text-slate-500 hover:border-blue-100'}`}>QAR {value}</button>)}</div><div className="mt-6"><p className="text-xs font-black text-slate-600">{isTopup ? 'Pay with' : 'Deposit to'}</p><div className="mt-2 grid gap-2">{(['Visa •••• 4242', 'Debit •••• 2201'] as const).map(item => <button key={item} onClick={() => setMethod(item)} className={`flex items-center gap-3 rounded-xl border p-3 text-left ${method === item ? 'border-[#0967ff] bg-blue-50' : 'border-slate-100 hover:border-blue-100'}`}><span className="grid h-9 w-9 place-items-center rounded-lg bg-white text-[#0967ff] shadow-sm"><CreditCard size={16} /></span><span className="flex-1 text-sm font-black text-[#0b1637]">{item}</span>{method === item && <CheckCircle2 size={18} className="text-[#0967ff]" />}</button>)}</div></div><button onClick={onSubmit} className="mt-6 w-full rounded-xl bg-[#0967ff] py-3.5 text-sm font-black text-white transition hover:bg-[#0759df]">{isTopup ? 'Add funds' : 'Request withdrawal'}</button></div></div>
-}
-
-function LegacyFavoritesView({ navigate }: { navigate: Navigate }) {
-  const [favourites, setFavourites] = useState(favouriteProviders)
-  return <>
-    <PageHeading eyebrow="Your saved list" title="Providers you love" description="Keep reliable local professionals within easy reach, then book again whenever life calls." action={<button onClick={() => navigate('all-services')} className="inline-flex items-center gap-2 rounded-xl bg-[#0967ff] px-4 py-3 text-sm font-black text-white shadow-lg shadow-blue-200 transition hover:bg-[#0759df]">Explore services <ArrowRight size={16} /></button>} />
-    {favourites.length === 0 ? <div className="rounded-[28px] border border-dashed border-blue-200 bg-white px-6 py-20 text-center"><span className="mx-auto grid h-16 w-16 place-items-center rounded-3xl bg-rose-50 text-rose-400"><Heart size={29} /></span><h2 className="mt-5 text-xl font-black text-[#0b1637]">Your saved list is waiting</h2><p className="mx-auto mt-2 max-w-sm text-sm leading-6 font-medium text-slate-500">Browse trusted local providers and tap the heart on the ones you want to come back to.</p><button onClick={() => navigate('all-services')} className="mt-6 rounded-xl bg-[#0967ff] px-5 py-3 text-sm font-black text-white">Explore services</button></div> : <><div className="mb-5 flex items-center gap-2 text-sm font-bold text-slate-500"><Heart size={16} className="fill-rose-400 text-rose-400" /><span>{favourites.length} trusted providers saved for later</span></div><section className="grid gap-5 md:grid-cols-2 2xl:grid-cols-3">{favourites.map(provider => <article key={provider.id} onClick={() => navigate('service-detail', provider.service)} onKeyDown={event => { if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); navigate('service-detail', provider.service) } }} role="link" tabIndex={0} aria-label={`Book ${provider.name} again`} className="group cursor-pointer overflow-hidden rounded-[26px] border border-blue-100 bg-white shadow-sm transition duration-300 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200"><div className="relative h-44 overflow-hidden bg-blue-50"><img src={provider.image} alt="" className="h-full w-full object-cover transition duration-500" /><div className="absolute inset-0 bg-gradient-to-t from-[#071b52]/50 via-transparent to-transparent" /><span className="absolute bottom-3 left-3 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-black text-[#0b1637]">{provider.category}</span><button onClick={event => { event.stopPropagation(); setFavourites(items => items.filter(item => item.id !== provider.id)) }} className="absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-xl bg-white text-rose-500 shadow-md transition" aria-label={`Remove ${provider.name} from favorites`}><Heart size={17} fill="currentColor" /></button></div><div className="p-5"><div className="flex items-start justify-between gap-3"><div><h2 className="text-lg font-black tracking-tight text-[#0b1637]">{provider.name}</h2><p className="mt-1 flex items-center gap-1 text-xs font-bold text-slate-500"><Star size={14} className="fill-amber-400 text-amber-400" />{provider.rating} <span className="text-slate-300">·</span> {provider.reviews} reviews</p></div><span className="rounded-lg bg-blue-50 px-2 py-1 text-[11px] font-black text-[#0967ff]">Saved</span></div><div className="mt-5 flex items-center justify-between gap-3"><span className="text-sm font-black text-[#0967ff]">{provider.price}</span><span className="rounded-xl bg-[#0967ff] px-4 py-2.5 text-sm font-black text-white transition group-hover:bg-[#0759df]">Book again</span></div></div></article>)}</section></>}
-  </>
-}
-
-function LegacyAddressesView({ navigate }: { navigate: Navigate }) {
-  const [addresses, setAddresses] = useState<Address[]>(initialAddresses)
-  const [editor, setEditor] = useState<Address | 'new' | null>(null)
-  const primary = addresses.find(address => address.primary)
-  const save = (entry: Omit<Address, 'id'>) => {
-    if (editor === 'new') setAddresses(items => [...items, { ...entry, id: Date.now() }])
-    else if (editor) setAddresses(items => items.map(item => item.id === editor.id ? { ...entry, id: item.id } : item))
-    setEditor(null)
-  }
-  const makePrimary = (id: number) => setAddresses(items => items.map(item => ({ ...item, primary: item.id === id })))
-  const remove = (id: number) => setAddresses(items => items.filter(item => item.id !== id))
-  return <>
-    <PageHeading eyebrow="Booking locations" title="Saved addresses" description="Make checkout faster by keeping the places you use most ready for your next service." action={<button onClick={() => setEditor('new')} className="inline-flex items-center gap-2 rounded-xl bg-[#0967ff] px-4 py-3 text-sm font-black text-white shadow-lg shadow-blue-200 transition hover:bg-[#0759df]"><Plus size={17} />Add address</button>} />
-    {primary && <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-blue-100 bg-blue-50 px-5 py-4"><div className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-white text-[#0967ff] shadow-sm"><MapPin size={18} /></span><div><p className="text-sm font-black text-[#0b1637]">Your default service location</p><p className="mt-0.5 text-xs font-semibold text-slate-500">{primary.label} · {primary.address}</p></div></div><button onClick={() => navigate('all-services')} className="text-sm font-black text-[#0967ff]">Book a service</button></div>}
-    <section className="grid gap-4">{addresses.map(address => <article key={address.id} className="group flex flex-col gap-5 rounded-[24px] border border-blue-100 bg-white p-5 shadow-sm transition hover:border-blue-200 sm:flex-row sm:items-center"><span className={`grid h-14 w-14 shrink-0 place-items-center rounded-2xl ${address.icon === 'work' ? 'bg-violet-50 text-violet-600' : address.icon === 'other' ? 'bg-amber-50 text-amber-600' : 'bg-blue-50 text-[#0967ff]'}`}>{address.icon === 'work' ? <Building2 size={22} /> : address.icon === 'other' ? <MapPin size={22} /> : <Home size={22} />}</span><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h2 className="text-base font-black text-[#0b1637]">{address.label}</h2>{address.primary && <span className="rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-black uppercase tracking-wide text-[#0967ff]">Default</span>}</div><p className="mt-1 text-sm font-bold text-slate-600">{address.address}</p><p className="mt-1 text-xs font-semibold text-slate-400">{address.detail}</p></div><div className="flex items-center gap-2"><button onClick={() => setEditor(address)} className="rounded-xl border border-slate-100 p-2.5 text-slate-500 transition hover:border-blue-100 hover:bg-blue-50 hover:text-[#0967ff]" aria-label={`Edit ${address.label}`}><Edit3 size={16} /></button>{!address.primary && <button onClick={() => makePrimary(address.id)} className="rounded-xl border border-slate-100 px-3 py-2.5 text-xs font-black text-slate-600 transition hover:border-blue-100 hover:bg-blue-50 hover:text-[#0967ff]">Set default</button>}<button onClick={() => remove(address.id)} className="rounded-xl border border-rose-100 p-2.5 text-rose-500 transition hover:bg-rose-50" aria-label={`Delete ${address.label}`}><Trash2 size={16} /></button></div></article>)}</section>
-    <button onClick={() => setEditor('new')} className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-blue-200 bg-white py-4 text-sm font-black text-[#0967ff] transition hover:border-[#0967ff] hover:bg-blue-50"><Plus size={17} />Add another location</button>
-    {editor && <AddressEditor entry={editor === 'new' ? undefined : editor} onClose={() => setEditor(null)} onSave={save} />}
-  </>
-}
-
-function AddressEditor({ entry, onClose, onSave }: { entry?: Address; onClose: () => void; onSave: (entry: Omit<Address, 'id'>) => void }) {
-  const [label, setLabel] = useState(entry?.label ?? '')
-  const [address, setAddress] = useState(entry?.address ?? '')
-  const [detail, setDetail] = useState(entry?.detail ?? '')
-  const [kind, setKind] = useState<Address['icon']>(entry?.icon ?? 'home')
-  const [error, setError] = useState('')
-  const submit = () => {
-    if (!label.trim() || !address.trim()) { setError('Please add a label and street address.'); return }
-    onSave({ label: label.trim(), address: address.trim(), detail: detail.trim() || 'No extra instructions', icon: kind, primary: entry?.primary })
-  }
-  return <div className="fixed inset-0 z-[70] grid place-items-center bg-[#091737]/45 px-4 py-6 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="address-dialog-title"><div className="w-full max-w-lg rounded-[28px] bg-white p-6 shadow-2xl"><div className="flex items-start justify-between gap-4"><div><p className="text-[11px] font-black uppercase tracking-[.15em] text-[#0967ff]">Service location</p><h2 id="address-dialog-title" className="mt-1 text-2xl font-black text-[#0b1637]">{entry ? 'Edit address' : 'Add a new address'}</h2></div><button onClick={onClose} className="rounded-full bg-slate-100 p-2 text-slate-500" aria-label="Close"><X size={18} /></button></div><div className="mt-6 grid gap-4 sm:grid-cols-2"><TextInput label="Label" value={label} onChange={setLabel} placeholder="e.g. Home" /><div><p className="mb-2 text-xs font-black text-slate-600">Address type</p><div className="flex gap-2">{(['home', 'work', 'other'] as const).map(item => <button key={item} onClick={() => setKind(item)} className={`flex-1 rounded-xl border py-3 text-xs font-black capitalize transition ${kind === item ? 'border-[#0967ff] bg-blue-50 text-[#0967ff]' : 'border-slate-100 text-slate-500 hover:border-blue-100'}`}>{item}</button>)}</div></div></div><div className="mt-4"><TextInput label="Street address" value={address} onChange={setAddress} placeholder="Building, street, area" /></div><div className="mt-4"><TextInput label="Extra details (optional)" value={detail} onChange={setDetail} placeholder="Floor, apartment, landmark" /></div>{error && <p className="mt-3 text-xs font-bold text-rose-500">{error}</p>}<button onClick={submit} className="mt-6 w-full rounded-xl bg-[#0967ff] py-3.5 text-sm font-black text-white transition hover:bg-[#0759df]">Save address</button></div></div>
+  return <button onClick={onClick} className="flex min-w-0 items-center gap-3 rounded-2xl border border-slate-100 bg-[#fbfdff] p-4 text-start transition hover:border-blue-100 hover:bg-blue-50"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-blue-50 text-[#0967ff]">{icon}</span><span className="min-w-0 flex-1"><span className="block text-sm font-black text-[#0b1637]">{title}</span><span className="mt-0.5 block truncate text-xs font-semibold text-slate-500">{detail}</span></span><ChevronRight size={17} className="shrink-0 text-slate-400 rtl:rotate-180"/></button>
 }
 
 const asRecord = (value: unknown): Record<string, unknown> => value && typeof value === 'object' ? value as Record<string, unknown> : {}
 const valueOf = (row: Record<string, unknown>, ...keys: string[]) => keys.map(key => row[key]).find(value => value !== null && value !== undefined && value !== '')
 const textOf = (row: Record<string, unknown>, ...keys: string[]) => String(valueOf(row, ...keys) || '')
-const money = (value: unknown) => new Intl.NumberFormat('en-QA', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(value) || 0)
 
 function WalletView() {
+  const { t, locale, money: formatMoney } = useAccountText()
   const data = useHelpyData()
-  const rows = data.walletHistory.map(asRecord)
+  const balance = data.profile?.wallet
+  const rows = data.walletHistory.flatMap(value => {
+    const row = asRecord(value)
+    const id = textOf(row, 'id', 'wallet_history_id', 'transaction_id')
+    const type = textOf(row, 'type').toLowerCase()
+    const amountValue = valueOf(row, 'amount', 'wallet_amount', 'transaction_amount')
+    const amount = typeof amountValue === 'number' || (typeof amountValue === 'string' && amountValue.trim()) ? Number(amountValue) : NaN
+    if (!id || !Number.isFinite(amount) || (type !== 'credit' && type !== 'debit')) return []
+    const credit = type === 'credit'
+    return [{
+      id, credit, amount: Math.abs(amount),
+      title: localizedAccountField(row, locale, 'description', 'title', 'remarks') || t(credit ? 'Wallet credit' : 'Wallet debit'),
+      time: textOf(row, 'formatted_created_at', 'created_at_formatted', 'created_at', 'date'),
+    }]
+  })
   return <>
-    <PageHeading title="Wallet" />
-    <section className="relative overflow-hidden rounded-[30px] bg-[linear-gradient(120deg,#073f9e_0%,#0967ff_53%,#38a3ff_100%)] p-7 text-white shadow-[0_24px_55px_rgba(9,103,255,.28)] sm:p-8"><div className="relative"><div className="flex items-center gap-2 text-sm font-bold text-blue-100"><Wallet size={17} />Available balance</div><p className="mt-4 text-4xl font-black tracking-[-.04em] sm:text-5xl">QAR {money(data.profile?.wallet)}</p></div></section>
-    <section className="mt-6 overflow-hidden rounded-[26px] border border-blue-100 bg-white shadow-sm"><div className="border-b border-slate-100 px-6 py-5"><h2 className="text-lg font-black text-[#0b1637]">Wallet activity</h2></div>{data.accountLoading && !rows.length ? <p className="px-6 py-12 text-center text-sm font-bold text-slate-500">Loading wallet activity…</p> : rows.length ? <div className="divide-y divide-slate-100">{rows.map((row, index) => { const amount = valueOf(row, 'amount', 'wallet_amount', 'transaction_amount', 'value'); const title = textOf(row, 'title', 'transaction_type_text', 'type_text', 'description', 'remarks') || 'Wallet activity'; const time = textOf(row, 'created_at_formatted', 'created_at', 'date'); return <div key={textOf(row, 'id', 'wallet_history_id', 'transaction_id') || index} className="flex items-center gap-4 px-6 py-4"><span className="grid h-11 w-11 place-items-center rounded-2xl bg-blue-50 text-[#0967ff]"><Wallet size={18}/></span><div className="min-w-0 flex-1"><p className="text-sm font-black text-[#0b1637]">{title}</p>{time && <p className="mt-0.5 text-xs font-semibold text-slate-500">{time}</p>}</div>{amount !== undefined && <p className="text-sm font-black text-[#0b1637]">QAR {money(amount)}</p>}</div> })}</div> : <div className="px-6 py-14 text-center"><Wallet className="mx-auto text-[#0967ff]" size={26}/><p className="mt-3 text-sm font-bold text-slate-600">No wallet activity was returned.</p></div>}</section>
-  </>
-}
-
-function FavoritesView({ navigate }: { navigate: Navigate }) {
-  const data = useHelpyData()
-  const saved = data.favorites.map((value, index) => {
-    const raw = asRecord(value)
-    const id = textOf(raw, 'service_vendor_mapp_id', 'service_vendor_map_id', 'service_id', 'vendor_id', 'id')
-    const related = data.services.find(service => String(service.serviceVendorMapId) === id || String(service.serviceId) === id || String(service.vendorId) === id)
-    const name = textOf(raw, 'service_name', 'name_english', 'name', 'vendor_name', 'provider_name') || related?.name
-    const provider = related?.provider && related.provider !== data.profile?.name ? related.provider : ''
-    const image = textOf(raw, 'service_image_url', 'image_url', 'image', 'vendor_profile_image_url') || related?.image
-    const category = textOf(raw, 'category_name', 'category_name_english') || related?.category
-    return { key: id || String(index), name, provider, image, category, related }
-  }).filter(item => Boolean(item.name || item.provider))
-  return <>
-    <PageHeading title="Saved services" action={<button onClick={() => navigate('all-services')} className="inline-flex items-center gap-2 rounded-xl bg-[#0967ff] px-4 py-3 text-sm font-black text-white shadow-lg shadow-blue-200">Browse services <ArrowRight size={16}/></button>} />
-    {data.accountLoading && !saved.length ? <div className="rounded-[28px] border border-blue-100 bg-white px-6 py-16 text-center text-sm font-bold text-slate-500">Loading saved services…</div> : saved.length ? <section className="grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] gap-5">{saved.map(item => <button key={item.key} onClick={() => item.related && navigate('service-detail', { service: item.related })} disabled={!item.related} className="min-w-0 overflow-hidden rounded-[24px] border border-blue-100 bg-white text-left shadow-sm disabled:cursor-default">{item.image ? <img src={item.image} alt="" className="h-44 w-full object-cover"/> : <div className="grid h-44 place-items-center bg-blue-50 text-2xl font-black text-blue-300">{(item.name || item.provider).slice(0, 1)}</div>}<div className="p-5"><p className="text-xs font-black text-[#0967ff]">{item.provider || item.category || 'Saved service'}</p><h2 className="mt-1 text-lg font-black text-[#0b1637] [overflow-wrap:anywhere]">{item.name || item.provider}</h2><p className="mt-2 min-h-5 text-xs font-semibold text-[#75839d]">{item.category || 'Service details'}</p>{item.related && <div className="mt-4 flex items-end justify-between"><span className="text-sm font-black text-[#0b1637]">QAR {money(item.related.price)}</span><span className="text-xs font-black text-[#66758f]"><Star size={14} className="mr-1 inline fill-amber-400 text-amber-400"/>{item.related.rating || 'New'}</span></div>}</div></button>)}</section> : <div className="rounded-[28px] border border-dashed border-blue-200 bg-white px-6 py-20 text-center"><Heart className="mx-auto text-[#0967ff]" size={29}/><h2 className="mt-5 text-xl font-black text-[#0b1637]">No saved services yet</h2><p className="mt-2 text-sm font-medium text-slate-500">Services you save from Helpy will appear here.</p></div>}
+    <PageHeading title={t('Wallet')} action={<button disabled={data.accountLoading} onClick={() => void data.refreshAccount()} className="inline-flex items-center gap-2 rounded-xl border border-blue-100 bg-white px-4 py-3 text-sm font-black text-[#0967ff] hover:bg-blue-50 disabled:opacity-50">
+      <RefreshCw size={16} aria-hidden="true" />{t('Refresh wallet')}
+    </button>} />
+    <section className="relative overflow-hidden rounded-[30px] bg-[linear-gradient(120deg,#073f9e_0%,#0967ff_53%,#38a3ff_100%)] p-7 text-white shadow-[0_24px_55px_rgba(9,103,255,.28)] sm:p-8">
+      <div className="flex items-center gap-2 text-sm font-bold text-blue-100"><Wallet size={17} />{t('Available balance')}</div>
+      <p className="mt-4 text-4xl font-black tracking-[-.04em] sm:text-5xl">{balance == null ? '—' : formatMoney(balance)}</p>
+      {balance == null && !data.accountLoading && <p className="mt-2 text-sm font-semibold text-blue-100">{t('Balance unavailable')}</p>}
+    </section>
+    <section className="mt-6 overflow-hidden rounded-[26px] border border-blue-100 bg-white shadow-sm">
+      <div className="border-b border-slate-100 px-6 py-5"><h2 className="text-lg font-black text-[#0b1637]">{t('Wallet activity')}</h2></div>
+      {data.walletHistoryError && <p role="alert" className="px-6 py-5 text-sm font-bold text-rose-700">
+        {t('Couldn’t load wallet history')} <button className="underline" onClick={() => void data.refreshAccount()}>{t('Try again')}</button>
+      </p>}
+      {data.accountLoading && !rows.length && <p role="status" className="px-6 py-12 text-center text-sm font-bold text-slate-500">{t('Loading wallet activity…')}</p>}
+      {!!rows.length && <ul className="divide-y divide-slate-100">{rows.map(({ id, credit, amount, title, time }) => <li key={id} className="flex items-center gap-4 px-6 py-4">
+        <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl ${credit ? 'bg-emerald-50 text-emerald-700' : 'bg-blue-50 text-[#0967ff]'}`}>
+          {credit ? <ArrowDownLeft size={18} aria-hidden="true" /> : <ArrowUpRight size={18} aria-hidden="true" />}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-black text-[#0b1637]"><bdi>{title}</bdi></p>
+          {time && time !== '-' && <p className="mt-0.5 text-xs font-semibold text-slate-500"><bdi>{time}</bdi></p>}
+        </div>
+        <bdi dir="ltr" className={`whitespace-nowrap text-sm font-black tabular-nums ${credit ? 'text-emerald-700' : 'text-[#0b1637]'}`}>{credit ? '+' : '−'} {formatMoney(amount)}</bdi>
+      </li>)}</ul>}
+      {!data.accountLoading && !data.walletHistoryError && !rows.length && <div className="px-6 py-14 text-center">
+        <Wallet className="mx-auto text-[#0967ff]" size={26} />
+        <p className="mt-3 text-sm font-bold text-slate-600">{t('No wallet activity yet')}</p>
+      </div>}
+    </section>
   </>
 }
 
 function AddressesView() {
+  const { t, locale } = useAccountText()
   const data = useHelpyData()
-  const [adding, setAdding] = useState(false)
-  const [saved, setSaved] = useState(false)
+  const [dialog, setDialog] = useState<{ kind: 'add' } | { kind: 'edit' | 'delete'; address: LiveAddress } | null>(null)
+  const [status, setStatus] = useState<AccountMessage | ''>('')
+  const open = (next: NonNullable<typeof dialog>) => {
+    setStatus('')
+    setDialog(next)
+  }
+  const close = () => setDialog(null)
   return <>
-    <PageHeading title="Saved addresses" icon={MapPin} action={<button onClick={() => setAdding(true)} className="inline-flex items-center gap-2 rounded-xl bg-[#0967ff] px-4 py-3 text-sm font-black text-white shadow-lg shadow-blue-200 transition hover:bg-[#0759df]"><Plus size={17}/>Add location</button>} />
-    {saved && <div role="status" className="mb-5 flex items-center gap-2 rounded-2xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-700"><CheckCircle2 size={17}/>Your location has been saved and is ready for bookings.</div>}
-    {data.accountLoading && !data.addresses.length ? <div className="rounded-[28px] border border-blue-100 bg-white px-6 py-16 text-center text-sm font-bold text-slate-500">Loading saved addresses…</div> : data.addresses.length ? <section className="grid gap-4">{data.addresses.map(address => { const raw = address.raw; const details = ['building', 'building_no', 'building_number', 'street', 'street_name', 'zone', 'zone_number', 'floor', 'flat', 'apartment', 'landmark', 'notes', 'city_name', 'state_name'].map(key => textOf(raw, key)).filter(Boolean); return <article key={address.id} className="flex gap-5 rounded-[24px] border border-blue-100 bg-white p-5 shadow-sm"><span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-blue-50 text-[#0967ff]"><MapPin size={22}/></span><div className="min-w-0"><h2 className="text-base font-black text-[#0b1637]">{address.title || 'Saved address'}</h2><p className="mt-1 text-sm font-bold text-slate-600">{address.address || 'Address details unavailable'}</p>{details.length > 0 && <p className="mt-2 text-sm leading-6 font-medium text-slate-500">{[...new Set(details)].join(' · ')}</p>}</div></article> })}</section> : <div className="rounded-[28px] border border-dashed border-blue-200 bg-white px-6 py-16 text-center"><MapPin className="mx-auto text-[#0967ff]" size={29}/><h2 className="mt-5 text-xl font-black text-[#0b1637]">No saved addresses yet</h2><p className="mt-2 text-sm font-medium text-slate-500">Add a location once and select it quickly during checkout.</p><button onClick={() => setAdding(true)} className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#0967ff] px-5 py-3 text-sm font-black text-white"><Plus size={16}/>Add your first location</button></div>}
-    {adding && <AddressLocationDialog
-      onClose={() => setAdding(false)}
-      onSaved={() => { setAdding(false); setSaved(true); window.setTimeout(() => setSaved(false), 3200) }}
+    <PageHeading title={t("Saved addresses")} icon={MapPin} action={
+      <button onClick={() => open({ kind: 'add' })} className="inline-flex items-center gap-2 rounded-xl bg-[#0967ff] px-4 py-3 text-sm font-black text-white shadow-lg shadow-blue-200 transition hover:bg-[#0759df]">
+        <Plus size={17}/>{t("Add location")}
+      </button>
+    } />
+    {status && <div role="status" className="mb-5 flex items-center gap-2 rounded-2xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-700">
+      <CheckCircle2 size={17}/>{t(status)}
+    </div>}
+    {data.addressError && <p role="alert" className="mb-5 rounded-2xl border border-rose-100 bg-rose-50 px-4 py-3 text-sm font-bold text-rose-700">
+      {t('Saved addresses couldn’t load.')} <button className="underline" onClick={() => void data.refreshAccount()}>{t("Try again")}</button>
+    </p>}
+    {data.accountLoading && !data.addresses.length ? <div role="status" className="rounded-[28px] border border-blue-100 bg-white px-6 py-16 text-center text-sm font-bold text-slate-500">{t("Loading saved addresses…")}</div>
+      : data.addresses.length ? <section className="grid gap-3" aria-label={t("Saved address list")}>
+          {data.addresses.map(address => {
+            const title = displayAddressTitle(address, locale, t)
+            const type = addressType(address)
+            const Icon = locationKinds.find(kind => kind.type === type)?.icon || MapPin
+            return <article key={address.id} className="flex flex-wrap items-start gap-3 rounded-[24px] border border-blue-100 bg-white p-4 shadow-sm sm:items-center sm:p-5">
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-blue-50 text-[#0967ff]"><Icon size={22}/></span>
+              <div className="min-w-44 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-base font-black text-[#0b1637]"><bdi>{title}</bdi></h2>
+                  {addressIsDefault(address) && <span className="rounded-lg bg-blue-50 px-2 py-1 text-xs font-bold text-[#0759df]">{t("Default")}</span>}
+                </div>
+                <p className="mt-1 text-sm leading-6 text-slate-600"><bdi>{displayAddressText(address, locale) || t('Address details unavailable')}</bdi></p>
+              </div>
+              {/^[1-9]\d*$/.test(address.id) && <div className="ms-auto flex gap-2">
+                <button type="button" onClick={() => open({ kind: 'edit', address })} aria-label={t("Edit {name}", { name: title })} className="grid h-10 w-10 place-items-center rounded-xl border border-blue-100 text-[#0967ff] hover:bg-blue-50">
+                  <Edit3 size={17}/>
+                </button>
+                <button type="button" onClick={() => open({ kind: 'delete', address })} aria-label={t("Delete {name}", { name: title })} className="grid h-10 w-10 place-items-center rounded-xl border border-rose-100 text-rose-700 hover:bg-rose-50">
+                  <Trash2 size={17}/>
+                </button>
+              </div>}
+            </article>
+          })}
+        </section>
+        : !data.addressError && <div className="rounded-[28px] border border-dashed border-blue-200 bg-white px-6 py-16 text-center">
+          <MapPin className="mx-auto text-[#0967ff]" size={29}/>
+          <h2 className="mt-5 text-xl font-black text-[#0b1637]">{t("No saved addresses yet")}</h2>
+          <p className="mt-2 text-sm font-medium text-slate-500">{t("Add a location once and select it quickly during checkout.")}</p>
+          <button onClick={() => open({ kind: 'add' })} className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#0967ff] px-5 py-3 text-sm font-black text-white"><Plus size={16}/>{t("Add your first location")}</button>
+        </div>}
+    {dialog?.kind === 'delete' ? <AddressDeleteDialog
+      entry={dialog.address}
+      onClose={close}
+      onDeleted={() => { close(); setStatus('Location deleted.') }}
+    /> : dialog && <AddressLocationDialog
+      entry={dialog.kind === 'edit' ? dialog.address : undefined}
+      onClose={close}
+      onSaved={() => { close(); setStatus(dialog.kind === 'edit' ? 'Location updated.' : 'Location saved.') }}
     />}
   </>
 }
 
+const locationKinds = [
+  { type: 1, label: 'Home', icon: Home },
+  { type: 2, label: 'Work', icon: Building2 },
+  { type: 3, label: 'Other', icon: MapPin },
+] as const
+
+function addressType(entry: LiveAddress): 1 | 2 | 3 {
+  const value = Number(entry.raw.address_type)
+  if (value === 1 || value === 2 || value === 3) return value
+  if (/^home$/i.test(entry.title)) return 1
+  return /^(work|office)$/i.test(entry.title) ? 2 : 3
+}
+
+function displayAddressTitle(entry: LiveAddress, locale: CustomerLanguage, t: ReturnType<typeof useAccountText>['t']) {
+  if (locale === 'en') return entry.title || t('Saved location')
+  const label = localizedAccountField(entry.raw, locale, 'address_type_text')
+  if (/\p{Script=Arabic}/u.test(label)) return label
+  const type = addressType(entry)
+  return t(type === 1 ? 'Home address' : type === 2 ? 'Work' : 'Other')
+}
+
+function displayAddressText(entry: LiveAddress, locale: CustomerLanguage) {
+  return localizedAccountField(entry.raw, locale, 'full_address') || entry.address
+}
+
+function addressIsDefault(entry: LiveAddress) {
+  return Number(entry.raw.is_default) === 1
+}
+
+function AddressDeleteDialog({ entry, onClose, onDeleted }: { entry: LiveAddress; onClose: () => void; onDeleted: () => void }) {
+  const { t, locale, error: deletionError } = useAccountText()
+  const data = useHelpyData()
+  const dialog = useRef<HTMLDialogElement>(null)
+  const [removing, setRemoving] = useState(false)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    const panel = dialog.current
+    panel?.showModal()
+    return () => panel?.close()
+  }, [])
+
+  const remove = async () => {
+    setRemoving(true)
+    setError('')
+    try {
+      await helpyApi.deleteAddress(entry.id)
+      await data.refreshAccount()
+      onDeleted()
+    } catch (cause) {
+      setError(deletionError(cause, 'Unable to delete this location. Try again.'))
+      setRemoving(false)
+    }
+  }
+
+  return <dialog ref={dialog} aria-labelledby="delete-location-title" aria-describedby="delete-location-address"
+    onCancel={event => { event.preventDefault(); if (!removing) onClose() }}
+    className="m-auto w-[calc(100%-2rem)] max-w-md rounded-[26px] p-6 text-[#0b1637] shadow-2xl backdrop:bg-[#07152f]/55 backdrop:backdrop-blur-sm">
+    <span className="grid h-11 w-11 place-items-center rounded-xl bg-rose-50 text-rose-700"><Trash2 size={21}/></span>
+    <h2 id="delete-location-title" className="mt-4 text-xl font-extrabold">{t("Delete this location?")}</h2>
+    <p id="delete-location-address" className="mt-2 text-sm leading-6 text-slate-600"><bdi>{displayAddressTitle(entry, locale, t)}</bdi>{entry.address && <> · <bdi>{displayAddressText(entry, locale)}</bdi></>}</p>
+    {error && <p role="alert" className="mt-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
+    <div className="mt-6 flex justify-end gap-3">
+      <button autoFocus onClick={onClose} disabled={removing} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-bold">{t("Cancel")}</button>
+      <button onClick={() => void remove()} disabled={removing} className="rounded-xl bg-rose-700 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-60">{removing ? t('Deleting…') : t('Delete location')}</button>
+    </div>
+  </dialog>
+}
+
 type LocationForm = {
-  title: string
+  type: 1 | 2 | 3
+  isDefault: boolean
+  countryId?: number
+  baseAddress: string
   buildingNumber: string
   zone: string
   street: string
   stateId: string
   cityId: string
-  floor: string
-  apartment: string
   landmark: string
-  notes: string
   latitude?: number
   longitude?: number
 }
 
-const emptyLocationForm: LocationForm = { title: '', buildingNumber: '', zone: '', street: '', stateId: '', cityId: '', floor: '', apartment: '', landmark: '', notes: '' }
+function locationForm(entry?: LiveAddress, existing: LiveAddress[] = []): LocationForm {
+  if (!entry) return {
+    type: existing.some(address => addressType(address) === 1) ? 3 : 1,
+    isDefault: existing.length === 0, buildingNumber: '', zone: '', street: '', stateId: '', cityId: '', baseAddress: '', landmark: '',
+  }
+  const raw = entry.raw
+  const latitude = Number(valueOf(raw, 'latitute', 'latitude'))
+  const longitude = Number(valueOf(raw, 'longitude'))
+  const hasPin = Number.isFinite(latitude) && Number.isFinite(longitude) && Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180
+  return {
+    type: addressType(entry),
+    isDefault: addressIsDefault(entry),
+    countryId: Number(raw.country_id) || undefined,
+    baseAddress: textOf(raw, 'address_english', 'address'),
+    buildingNumber: textOf(raw, 'flat_or_building_english', 'flat_or_building', 'building_number', 'building_no', 'building'),
+    street: textOf(raw, 'locality_or_street_english', 'locality_or_street', 'street_number', 'street_name', 'street'),
+    zone: textOf(raw, 'postal_code', 'zone_number', 'zone'),
+    stateId: entry.stateId ? String(entry.stateId) : '',
+    cityId: entry.cityId ? String(entry.cityId) : '',
+    landmark: textOf(raw, 'landmark_english', 'landmark'),
+    ...(hasPin ? { latitude, longitude } : {}),
+  }
+}
 
-function AddressLocationDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
+type AddressSaveInput = Parameters<typeof helpyApi.storeAddress>[0]
+
+export function AddressLocationDialog({ entry, onClose, onSaved }: {
+  entry?: LiveAddress
+  onClose: () => void
+  onSaved: (input: AddressSaveInput) => void
+}) {
+  const { t, locale, error: locationError } = useAccountText()
   const data = useHelpyData()
-  const [step, setStep] = useState<'map' | 'details'>('map')
-  const [form, setForm] = useState<LocationForm>(emptyLocationForm)
-  const [states, setStates] = useState<Array<{ id: number; name: string }>>([])
-  const [cities, setCities] = useState<Array<{ id: number; name: string; latitude?: number; longitude?: number }>>([])
+  const [step, setStep] = useState<'map' | 'details'>(entry ? 'details' : 'map')
+  const [form, setForm] = useState(() => locationForm(entry, data.addresses))
+  const [states, setStates] = useState<Array<{ id: number; name: string; nameAr?: string }>>([])
+  const [cities, setCities] = useState<Array<{ id: number; name: string; nameAr?: string; latitude?: number; longitude?: number }>>([])
   const [loadingRegions, setLoadingRegions] = useState(true)
   const [loadingCities, setLoadingCities] = useState(false)
   const [locating, setLocating] = useState(false)
@@ -376,78 +582,78 @@ function AddressLocationDialog({ onClose, onSaved }: { onClose: () => void; onSa
   const [searchResults, setSearchResults] = useState<Array<{ id: string; label: string; latitude: number; longitude: number }>>([])
   const [error, setError] = useState('')
   const searchSequence = useRef(0)
-  const searchTimer = useRef<number | null>(null)
-  const skipNextAutocomplete = useRef(false)
+  const dialog = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
+    const panel = dialog.current
+    panel?.showModal()
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    return () => { document.body.style.overflow = previousOverflow }
+    return () => {
+      panel?.close()
+      document.body.style.overflow = previousOverflow
+    }
   }, [])
 
   useEffect(() => {
     let active = true
     helpyApi.getStates()
-      .then(rows => { if (active) setStates(rows.map(row => ({ id: row.id, name: row.name }))) })
-      .catch(cause => { if (active) setError(cause instanceof Error ? cause.message : 'Unable to load municipalities.') })
+      .then(rows => { if (active) setStates(rows.map(row => ({ id: row.id, name: row.name, nameAr: row.name_ar }))) })
+      .catch(cause => { if (active) setError(locationError(cause, 'Unable to load municipalities.')) })
       .finally(() => { if (active) setLoadingRegions(false) })
     return () => { active = false }
-  }, [])
+  }, [locationError])
 
   useEffect(() => {
     const stateId = Number(form.stateId)
-    if (!stateId) { setCities([]); return }
+    setCities([])
+    if (!stateId) { setLoadingCities(false); return }
     let active = true
     setLoadingCities(true)
     helpyApi.getCities(stateId)
-      .then(rows => { if (active) setCities(rows.map(row => ({ id: row.id, name: row.name, latitude: row.latitude ? Number(row.latitude) : undefined, longitude: row.longitude ? Number(row.longitude) : undefined }))) })
-      .catch(cause => { if (active) setError(cause instanceof Error ? cause.message : 'Unable to load areas.') })
+      .then(rows => { if (active) setCities(rows.map(row => ({ id: row.id, name: row.name, nameAr: row.name_ar, latitude: row.latitude ? Number(row.latitude) : undefined, longitude: row.longitude ? Number(row.longitude) : undefined }))) })
+      .catch(cause => { if (active) setError(locationError(cause, 'Unable to load areas.')) })
       .finally(() => { if (active) setLoadingCities(false) })
     return () => { active = false }
-  }, [form.stateId])
+  }, [form.stateId, locationError])
 
-  const update = (key: keyof LocationForm, value: string | number | undefined) => setForm(current => ({ ...current, [key]: value }))
+  const update = <K extends keyof LocationForm,>(key: K, value: LocationForm[K]) => setForm(current => ({ ...current, [key]: value }))
   const useCurrentLocation = () => {
-    if (!navigator.geolocation) { setError('Location services are not supported by this browser.'); return }
+    if (resolving || locating) return
+    if (!navigator.geolocation) { setError(t("Location services are not supported by this browser.")); return }
     setLocating(true); setError('')
     navigator.geolocation.getCurrentPosition(
-      position => { setForm(current => ({ ...current, latitude: position.coords.latitude, longitude: position.coords.longitude })); setLocating(false) },
-      reason => { setError(reason.code === reason.PERMISSION_DENIED ? 'Allow location access in your browser to use your current position.' : 'We could not detect your current position. You can still enter the address manually.'); setLocating(false) },
+      position => { selectPin(position.coords.latitude, position.coords.longitude); setLocating(false) },
+      reason => { setError(reason.code === reason.PERMISSION_DENIED ? t('Allow location access in your browser to use your current position.') : t('We could not detect your current position. You can still enter the address manually.')); setLocating(false) },
       { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 },
     )
   }
-  const searchMap = async (requestedQuery = mapQuery) => {
-    const query = requestedQuery.trim()
-    if (query.length < 3) { setError('Enter at least three characters to search for a location.'); return }
+  const searchMap = async () => {
+    if (resolving || searching) return
+    const query = mapQuery.trim()
+    if (query.length < 3) { setError(t("Enter at least three characters to search for a location.")); return }
     const sequence = ++searchSequence.current
     setSearching(true); setError('')
     try {
       const params = new URLSearchParams({ q: query, format: 'jsonv2', addressdetails: '1', countrycodes: 'qa', limit: '5', 'accept-language': 'en' })
       const response = await fetch(`https://nominatim.openstreetmap.org/search?${params}`)
-      if (!response.ok) throw new Error('Location search is temporarily unavailable.')
+      if (!response.ok) throw new Error(t("Location search is temporarily unavailable."))
       const rows = await response.json() as Array<Record<string, unknown>>
       if (sequence !== searchSequence.current) return
       setSearchResults(rows.map(row => ({ id: String(row.place_id), label: String(row.display_name || query), latitude: Number(row.lat), longitude: Number(row.lon) })).filter(row => Number.isFinite(row.latitude) && Number.isFinite(row.longitude)))
-      if (!rows.length) setError('No matching Qatar locations were found. Try a nearby landmark or area.')
-    } catch (cause) { if (sequence === searchSequence.current) setError(cause instanceof Error ? cause.message : 'Unable to search locations.') }
+      if (!rows.length) setError(t("No matching Qatar locations were found. Try a nearby landmark or area."))
+    } catch (cause) { if (sequence === searchSequence.current) setError(locationError(cause, 'Unable to search locations.')) }
     finally { if (sequence === searchSequence.current) setSearching(false) }
   }
 
-  useEffect(() => {
-    if (skipNextAutocomplete.current) { skipNextAutocomplete.current = false; return }
-    const query = mapQuery.trim()
-    if (query.length < 3) { searchSequence.current += 1; setSearching(false); setSearchResults([]); return }
-    searchTimer.current = window.setTimeout(() => { searchTimer.current = null; void searchMap(query) }, 700)
-    return () => { if (searchTimer.current !== null) window.clearTimeout(searchTimer.current) }
-  }, [mapQuery])
-  const searchImmediately = () => { if (searchTimer.current !== null) { window.clearTimeout(searchTimer.current); searchTimer.current = null }; void searchMap() }
   const resolvePin = async () => {
-    if (form.latitude === undefined || form.longitude === undefined) { setError('Select a point on the map before continuing.'); return }
+    if (locating || resolving) return
+    if (form.latitude === undefined || form.longitude === undefined) { setError(t("Select a point on the map before continuing.")); return }
     setResolving(true); setError('')
     try {
       const params = new URLSearchParams({ lat: String(form.latitude), lon: String(form.longitude), format: 'jsonv2', addressdetails: '1', zoom: '18', 'accept-language': 'en' })
       const response = await fetch(`https://nominatim.openstreetmap.org/reverse?${params}`)
-      if (!response.ok) throw new Error('We could not look up this pin automatically.')
+      if (!response.ok) throw new Error(t("We could not look up this pin automatically."))
       const result = await response.json() as Record<string, unknown>
       const address = result.address && typeof result.address === 'object' ? result.address as Record<string, unknown> : {}
       const value = (...keys: string[]) => String(keys.map(key => address[key]).find(item => item !== null && item !== undefined && item !== '') || '')
@@ -469,97 +675,227 @@ function AddressLocationDialog({ onClose, onSaved }: { onClose: () => void; onSa
         if (!key) return undefined
         const exact = items.find(item => normalized(item.name).includes(key) || key.includes(normalized(item.name)))
         if (exact) return exact
-        return items.map(item => ({ item, score: distance(normalized(item.name), key) })).sort((a, b) => a.score - b.score)[0]?.score <= 3 ? items.map(item => ({ item, score: distance(normalized(item.name), key) })).sort((a, b) => a.score - b.score)[0].item : undefined
+        const nearest = items.map(item => ({ item, score: distance(normalized(item.name), key) })).sort((a, b) => a.score - b.score)[0]
+        return nearest?.score <= 3 ? nearest.item : undefined
       }
       const municipalityName = value('municipality', 'state_district', 'state', 'city')
       const areaName = value('suburb', 'city_district', 'neighbourhood', 'town', 'village', 'city')
       const stateMatch = closest(states, municipalityName)
       let availableCities = cities
-      if (stateMatch) {
-        const rows = await helpyApi.getCities(stateMatch.id)
-        availableCities = rows.map(row => ({ id: row.id, name: row.name, latitude: row.latitude ? Number(row.latitude) : undefined, longitude: row.longitude ? Number(row.longitude) : undefined }))
-        setCities(availableCities)
+      const stateId = Number(form.stateId) || stateMatch?.id
+      if (stateId && !availableCities.length) {
+        const rows = await helpyApi.getCities(stateId)
+        availableCities = rows.map(row => ({ id: row.id, name: row.name, nameAr: row.name_ar, latitude: row.latitude ? Number(row.latitude) : undefined, longitude: row.longitude ? Number(row.longitude) : undefined }))
       }
       const namedCity = closest(availableCities, areaName)
       const cityMatch = namedCity || availableCities.filter(item => Number.isFinite(item.latitude) && Number.isFinite(item.longitude)).map(item => ({ item, distance: Math.hypot((item.latitude as number) - (form.latitude as number), ((item.longitude as number) - (form.longitude as number)) * .9) })).sort((a, b) => a.distance - b.distance)[0]?.item
-      setDetectedAddress(String(result.display_name || 'Selected map location'))
+      setDetectedAddress(String(result.display_name || t("Selected map location")))
       setForm(current => ({
         ...current,
-        title: current.title || 'Home',
+        baseAddress: current.baseAddress || String(result.display_name ?? '').split(',')[0].trim().slice(0, 255),
         buildingNumber: current.buildingNumber || value('house_number', 'building'),
         street: current.street || streetNumberFromMap,
-        stateId: current.stateId || (stateMatch ? String(stateMatch.id) : ''),
+        stateId: stateId ? String(stateId) : '',
         cityId: current.cityId || (cityMatch ? String(cityMatch.id) : ''),
         landmark: current.landmark || value('amenity', 'shop', 'tourism'),
       }))
     } catch (cause) {
-      setError(`${cause instanceof Error ? cause.message : 'Address lookup was unavailable.'} You can complete the details manually.`)
+      setError(`${locationError(cause, 'Address lookup was unavailable.')} ${t('You can complete the details manually.')}`)
     } finally { setResolving(false); setStep('details') }
   }
   const save = async () => {
-    const required = [form.title, form.buildingNumber, form.zone, form.street, form.stateId, form.cityId]
-    if (required.some(value => !value.trim())) { setError('Complete the title, building, zone, street, municipality and area fields.'); return }
-    if (!/^\d{1,4}$/.test(form.street.trim())) { setError('Enter a valid Qatar street number.'); return }
-    if (!/^\d{1,3}$/.test(form.zone.trim())) { setError('Enter a valid Qatar zone number.'); return }
-    const state = states.find(item => item.id === Number(form.stateId))?.name
-    const city = cities.find(item => item.id === Number(form.cityId))?.name
-    const address = [`Building ${form.buildingNumber.trim()}`, `Street ${form.street.trim()}`, `Zone ${form.zone.trim()}`, city, state].filter(Boolean).join(', ')
+    if (saving) return
+    const buildingNumber = form.buildingNumber.trim()
+    const street = form.street.trim()
+    const zone = form.zone.trim()
+    if (!buildingNumber && !entry) { setError(t("Enter a building number or name.")); return }
+    if (!street || !zone || !form.stateId || !form.cityId) { setError(t("Complete the street, zone, municipality and area fields.")); return }
+    const title = locationKinds.find(kind => kind.type === form.type)?.label ?? 'Other'
+    const address = form.baseAddress.trim() || cities.find(item => item.id === Number(form.cityId))?.name || street
     setSaving(true); setError('')
     try {
-      await data.addAddress({ title: form.title.trim(), address, stateId: Number(form.stateId), cityId: Number(form.cityId), buildingNumber: form.buildingNumber.trim(), zone: form.zone.trim(), street: form.street.trim(), floor: form.floor.trim(), apartment: form.apartment.trim(), landmark: form.landmark.trim(), latitude: form.latitude, longitude: form.longitude, notes: form.notes.trim() })
-      onSaved()
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Unable to save this location.') }
+      const raw = entry?.raw
+      const input: AddressSaveInput = {
+        id: entry?.id, title, address, addressType: form.type, isDefault: form.isDefault,
+        countryId: form.countryId, stateId: Number(form.stateId), cityId: Number(form.cityId),
+        buildingNumber, zone, street, landmark: form.landmark.trim(), latitude: form.latitude, longitude: form.longitude,
+        arabic: raw && {
+          address: textOf(raw, 'address_ar'), building: textOf(raw, 'flat_or_building_ar'),
+          street: textOf(raw, 'locality_or_street_ar'), landmark: textOf(raw, 'landmark_ar'),
+        },
+      }
+      await data.addAddress(input)
+      onSaved(input)
+    } catch (cause) { setError(locationError(cause, 'Unable to save this location.')) }
     finally { setSaving(false) }
   }
 
-  return <div className="fixed inset-0 z-[80] flex items-center justify-center bg-[#07152f]/55 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="location-title">
-    <div className="max-h-[calc(100dvh-32px)] w-full max-w-4xl overflow-y-auto rounded-[28px] bg-white shadow-2xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-      <header className="sticky top-0 z-[500] flex items-start justify-between gap-4 border-b border-slate-100 bg-white px-6 py-5">
-        <h2 id="location-title" className="text-2xl font-black tracking-tight text-[#0b1637]">{step === 'map' ? 'Choose a location' : 'Address details'}</h2>
-        <button onClick={onClose} disabled={saving} className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-slate-100 text-slate-500" aria-label="Close"><X size={18}/></button>
-      </header>
-      {step === 'map' ? <div className="p-4 sm:p-6">
-        <div className="relative h-[min(48vh,440px)] min-h-[300px] overflow-hidden rounded-[24px] border border-blue-100 bg-[#e8f1fb]">
-          <LocationMap latitude={form.latitude} longitude={form.longitude} onSelect={(latitude, longitude) => { setForm(current => ({ ...current, latitude, longitude })); setDetectedAddress(''); setSearchResults([]); setError('') }}/>
-          <div className="absolute left-4 right-4 top-4 z-[450] sm:right-auto sm:w-[380px]"><div className="flex items-center gap-2 rounded-2xl bg-white p-2 shadow-xl"><Search size={18} className="ml-2 shrink-0 text-slate-400"/><input value={mapQuery} onChange={event => { setMapQuery(event.target.value); if (!event.target.value) setSearchResults([]) }} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); searchImmediately() } }} placeholder="Search building, street or landmark" className="h-10 min-w-0 flex-1 bg-transparent text-sm font-semibold outline-none placeholder:text-slate-400"/><button onClick={searchImmediately} disabled={searching} className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#0967ff] text-white disabled:opacity-60">{searching ? <LoaderCircle className="animate-spin" size={17}/> : <ArrowRight size={17}/>}</button></div>{searchResults.length > 0 && <div className="mt-2 max-h-52 overflow-y-auto rounded-2xl bg-white p-2 shadow-xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">{searchResults.map(result => { const [primary, ...rest] = result.label.split(','); return <button key={result.id} onClick={() => { skipNextAutocomplete.current = true; setForm(current => ({ ...current, latitude: result.latitude, longitude: result.longitude })); setDetectedAddress(result.label); setMapQuery(primary); setSearchResults([]); setError('') }} className="flex w-full items-start gap-3 rounded-xl p-3 text-left transition hover:bg-blue-50"><MapPin size={16} className="mt-0.5 shrink-0 text-[#0967ff]"/><span className="min-w-0"><span className="block truncate text-sm font-black text-[#0b1637]">{primary}</span><span className="mt-0.5 line-clamp-1 text-xs font-semibold text-slate-500">{rest.join(',').trim() || 'Qatar'}</span></span></button> })}</div>}</div>
-          <button onClick={useCurrentLocation} disabled={locating} className="absolute bottom-4 right-4 z-[450] flex h-11 items-center gap-2 rounded-xl bg-white px-3 text-sm font-black text-[#0967ff] shadow-xl transition hover:bg-blue-50 disabled:opacity-60">{locating ? <LoaderCircle className="animate-spin" size={18}/> : <LocateFixed size={18}/>}<span className="hidden sm:inline">Current location</span></button>
+  const pinSelected = form.latitude !== undefined && form.longitude !== undefined
+  const selectPin = (latitude: number, longitude: number) => {
+    if (resolving) return false
+    // The customer app and the backend's municipality list are scoped to Qatar.
+    if (latitude < 24.4 || latitude > 26.3 || longitude < 50.6 || longitude > 51.7) {
+      setError(t("Choose a location in Qatar."))
+      return false
+    }
+    setForm(current => ({ ...current, latitude, longitude }))
+    setDetectedAddress('')
+    setError('')
+    return true
+  }
+  const enterDetails = () => {
+    searchSequence.current += 1
+    setSearching(false)
+    setSearchResults([])
+    setError('')
+    setStep('details')
+  }
+  const updateQuery = (query: string) => {
+    searchSequence.current += 1
+    setMapQuery(query)
+    setSearching(false)
+    setSearchResults([])
+    setError('')
+  }
+  const selectClass = 'h-12 w-full rounded-xl border border-slate-100 bg-slate-50 px-4 text-sm font-bold text-slate-700 outline-none focus:border-[#0967ff] focus:ring-2 focus:ring-blue-100'
+
+  return <dialog ref={dialog} aria-labelledby="location-title"
+    onCancel={event => { event.preventDefault(); if (!saving) onClose() }}
+    className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-4xl overflow-y-auto rounded-[28px] bg-white text-[#0b1637] shadow-2xl backdrop:bg-[#07152f]/55 backdrop:backdrop-blur-sm">
+    <header className="sticky top-0 z-[500] flex items-start justify-between gap-4 border-b border-slate-100 bg-white px-6 py-5">
+      <div>
+        <h2 id="location-title" className="text-2xl font-black tracking-tight">{step === 'map' ? t("Choose a location") : entry ? t("Edit location") : t("Address details")}</h2>
+        {step === 'map' && <p className="mt-1 text-sm text-slate-600">{t("Select a point on the map or use your current location.")}</p>}
+      </div>
+      <button onClick={onClose} disabled={saving} className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-slate-100 text-slate-500" aria-label={t("Close")}><X size={18}/></button>
+    </header>
+    {step === 'map' ? <div className="p-4 sm:p-6">
+      <div className="relative h-[min(48vh,440px)] min-h-[300px] overflow-hidden rounded-[24px] border border-blue-100 bg-[#e8f1fb]">
+        <LocationMap latitude={form.latitude} longitude={form.longitude} onSelect={selectPin}/>
+        <div className="absolute start-4 end-14 top-4 z-[450] sm:end-auto sm:w-[380px] rtl:start-14 rtl:end-4 sm:rtl:start-auto">
+          <form onSubmit={event => { event.preventDefault(); void searchMap() }} className="flex items-center gap-2 rounded-2xl bg-white p-2 shadow-xl">
+            <Search size={18} className="ms-2 shrink-0 text-slate-400"/>
+            <input value={mapQuery} onChange={event => updateQuery(event.target.value)} aria-label={t("Search Qatar locations")} disabled={resolving}
+              placeholder={t("Search street or landmark")} className="h-10 min-w-0 flex-1 bg-transparent text-sm font-semibold outline-none placeholder:text-slate-400"/>
+            <button type="submit" aria-label={t("Search")} disabled={resolving || searching} className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#0967ff] text-white disabled:opacity-60">
+              {searching ? <LoaderCircle className="animate-spin" size={17}/> : <ArrowRight size={17} className="rtl:rotate-180"/>}
+            </button>
+          </form>
+          {searchResults.length > 0 && <div className="mt-2 max-h-44 overflow-y-auto rounded-2xl bg-white p-2 shadow-xl">
+            {searchResults.map(result => {
+              const [primary, ...rest] = result.label.split(',')
+              return <button key={result.id} onClick={() => {
+                if (!selectPin(result.latitude, result.longitude)) return
+                updateQuery(primary)
+                setDetectedAddress(result.label)
+              }} className="flex w-full items-start gap-3 rounded-xl p-3 text-start transition hover:bg-blue-50">
+                <MapPin size={16} className="mt-0.5 shrink-0 text-[#0967ff]"/>
+                <span className="min-w-0"><span className="block truncate text-sm font-black">{primary}</span><span className="mt-0.5 line-clamp-1 text-xs text-slate-500">{rest.join(',').trim() || t("Qatar")}</span></span>
+              </button>
+            })}
+          </div>}
         </div>
-        {error && <div role="alert" className="mt-4 rounded-xl border border-rose-100 bg-rose-50 px-4 py-3 text-sm font-bold text-rose-600">{error}</div>}
-        <div className="sticky bottom-0 z-[500] -mx-4 mt-4 flex justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 pb-1 pt-4 backdrop-blur sm:-mx-6 sm:px-6"><button onClick={onClose} className="rounded-xl px-5 py-3 text-sm font-black text-slate-500">Cancel</button><button onClick={() => void resolvePin()} disabled={resolving || loadingRegions} className="inline-flex min-w-44 items-center justify-center gap-2 rounded-xl bg-[#0967ff] px-6 py-3 text-sm font-black text-white disabled:cursor-wait disabled:opacity-60">{resolving ? <><LoaderCircle className="animate-spin" size={17}/>Finding address…</> : <><Check size={17}/>Confirm this pin</>}</button></div>
-      </div> : <div>
-        <div className="grid lg:grid-cols-[260px_minmax(0,1fr)]">
-          <aside className="flex flex-col border-b border-blue-100 bg-[#f4f8ff] p-5 lg:min-h-[560px] lg:border-b-0 lg:border-r">
-            <div className="h-64 min-h-64 flex-1 overflow-hidden rounded-2xl border border-blue-100 bg-blue-100"><LocationMap latitude={form.latitude} longitude={form.longitude} onSelect={() => {}}/></div>
-            <button onClick={() => { setError(''); setStep('map') }} className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-blue-200 bg-white py-3 text-sm font-black text-[#0967ff]"><ArrowLeft size={16}/>Adjust map pin</button>
-          </aside>
-          <div className="p-5 sm:p-6">
-            <section><p className="text-xs font-black uppercase tracking-[.12em] text-slate-400">Save this place as</p><div className="mt-3 grid grid-cols-3 gap-3">{[{ label: 'Home', icon: Home }, { label: 'Work', icon: Building2 }, { label: 'Other', icon: MapPin }].map(({ label, icon: Icon }) => { const active = label === 'Other' ? !['Home', 'Work'].includes(form.title) : form.title === label; return <button key={label} onClick={() => update('title', label === 'Other' ? '' : label)} className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-3 text-sm font-black transition ${active ? 'border-[#0967ff] bg-blue-50 text-[#0967ff] ring-2 ring-blue-100' : 'border-slate-100 text-slate-500 hover:border-blue-200'}`}><Icon size={17}/>{label}</button> })}</div>{!['Home', 'Work'].includes(form.title) && <div className="mt-3"><LocationInput label="Custom title" value={form.title} onChange={value => update('title', value)} placeholder="Parents’ home, School, Gym…"/></div>}</section>
-            <section className="mt-5 overflow-hidden rounded-2xl border border-blue-100"><div className="flex items-center justify-between bg-[#0967ff] px-4 py-3 text-white"><div><p className="text-[10px] font-black uppercase tracking-[.15em] text-blue-100">Qatar address plate</p><p className="mt-0.5 text-sm font-black">Building · Street · Zone</p></div><span className="rounded-lg bg-white/15 px-2.5 py-1 text-[10px] font-black">Required</span></div><div className="grid gap-4 p-4 sm:grid-cols-3"><LocationInput label="Building" value={form.buildingNumber} onChange={value => update('buildingNumber', value.replace(/[^\dA-Za-z-]/g, ''))} placeholder="24" inputMode="text"/><LocationInput label="Street" value={form.street} onChange={value => update('street', value.replace(/\D/g, '').slice(0, 4))} placeholder="950" inputMode="numeric"/><LocationInput label="Zone" value={form.zone} onChange={value => update('zone', value.replace(/\D/g, '').slice(0, 3))} placeholder="66" inputMode="numeric"/></div></section>
-            <div className="mt-5 grid gap-4 sm:grid-cols-2"><label><span className="mb-2 block text-xs font-black text-slate-600">Municipality</span><select value={form.stateId} onChange={event => setForm(current => ({ ...current, stateId: event.target.value, cityId: '' }))} disabled={loadingRegions} className="h-12 w-full rounded-xl border border-slate-100 bg-slate-50 px-4 text-sm font-bold text-slate-700 outline-none focus:border-[#0967ff] focus:ring-2 focus:ring-blue-100"><option value="">{loadingRegions ? 'Loading municipalities…' : 'Select municipality'}</option>{states.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label><label><span className="mb-2 block text-xs font-black text-slate-600">Area</span><select value={form.cityId} onChange={event => update('cityId', event.target.value)} disabled={!form.stateId || loadingCities} className="h-12 w-full rounded-xl border border-slate-100 bg-slate-50 px-4 text-sm font-bold text-slate-700 outline-none focus:border-[#0967ff] focus:ring-2 focus:ring-blue-100"><option value="">{loadingCities ? 'Loading areas…' : 'Select area'}</option>{cities.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label></div>
-            <details className="group mt-5 rounded-2xl border border-slate-100 bg-slate-50"><summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-black text-slate-600">Additional arrival details <ChevronRight size={17} className="transition group-open:rotate-90"/></summary><div className="grid gap-4 border-t border-slate-100 p-4 sm:grid-cols-2"><LocationInput label="Floor" value={form.floor} onChange={value => update('floor', value)} placeholder="e.g. 3"/><LocationInput label="Apartment / unit" value={form.apartment} onChange={value => update('apartment', value)} placeholder="e.g. 12B"/><LocationInput label="Nearby landmark" value={form.landmark} onChange={value => update('landmark', value)} placeholder="Opposite the metro station" className="sm:col-span-2"/><LocationInput label="Provider instructions" value={form.notes} onChange={value => update('notes', value)} placeholder="Gate, parking or access instructions" className="sm:col-span-2"/></div></details>
-            {error && <div role="alert" className="mt-4 rounded-xl border border-rose-100 bg-rose-50 px-4 py-3 text-sm font-bold text-rose-600">{error}</div>}
-          </div>
+        <button onClick={useCurrentLocation} disabled={locating || resolving} className="absolute bottom-7 end-4 z-[450] flex h-10 items-center gap-2 rounded-xl bg-white px-3 text-sm font-bold text-[#0967ff] shadow-xl transition hover:bg-blue-50 disabled:opacity-60">
+          {locating ? <LoaderCircle className="animate-spin" size={18}/> : <LocateFixed size={18}/>} {t("Current location")}
+        </button>
+      </div>
+      {error && <p role="alert" className="mt-4 rounded-xl bg-rose-50 p-3 text-sm font-bold text-rose-700">{error}</p>}
+      <div className="mt-4 flex flex-wrap justify-end gap-3 border-t border-slate-100 pt-4">
+        <button onClick={enterDetails} disabled={resolving} className="rounded-xl px-4 py-3 text-sm font-bold text-slate-600">
+          {entry ? t("Back to details") : t("Enter address manually")}
+        </button>
+        <button onClick={() => void resolvePin()} disabled={!pinSelected || resolving || locating || loadingRegions}
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0967ff] px-5 py-3 text-sm font-black text-white disabled:opacity-60">
+          {resolving ? <><LoaderCircle className="animate-spin" size={17}/>{t("Finding address…")}</> : <><Check size={17}/>{t("Confirm this pin")}</>}
+        </button>
+      </div>
+    </div> : <form onSubmit={event => { event.preventDefault(); void save() }}>
+      <div className="grid lg:grid-cols-[260px_minmax(0,1fr)]">
+        <aside className="flex flex-col items-start border-b border-blue-100 bg-[#f4f8ff] p-5 lg:border-b-0 lg:border-e">
+          {pinSelected
+            ? <div className="h-48 w-full overflow-hidden rounded-2xl border border-blue-100 bg-blue-100 lg:h-64"><LocationMap latitude={form.latitude} longitude={form.longitude}/></div>
+            : <div className="grid min-h-24 w-full place-items-center rounded-2xl border border-dashed border-blue-200 text-[#0967ff]"><MapPin size={25}/></div>}
+          {detectedAddress && <p className="mt-3 text-sm leading-5 text-slate-600"><bdi>{detectedAddress}</bdi></p>}
+          <button type="button" disabled={saving} onClick={() => { setError(''); setStep('map') }} className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-blue-200 bg-white py-2.5 text-sm font-bold text-[#0967ff]">
+            <MapPin size={16}/>{pinSelected ? t("Adjust map pin") : t("Choose map pin")}
+          </button>
+        </aside>
+        <div className="p-5 sm:p-6">
+          <fieldset disabled={saving} className="space-y-5">
+            <div>
+              <p className="mb-2 text-sm font-bold">{t("Location type")}</p>
+              <div role="group" aria-label={t("Location type")} className="grid grid-cols-3 gap-2">
+                {locationKinds.map(({ type, label, icon: Icon }) => <button type="button" key={type} aria-pressed={form.type === type}
+                  onClick={() => update('type', type)}
+                  className={`flex items-center justify-center gap-2 rounded-xl border p-2.5 text-sm font-bold ${form.type === type ? 'border-[#0967ff] bg-blue-50 text-[#0967ff]' : 'border-slate-200 text-slate-600 hover:border-blue-300'}`}>
+                  <Icon size={17}/>{t(locale === 'ar' && type === 1 ? 'Home address' : label)}
+                </button>)}
+              </div>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <LocationInput label={t("Building")} value={form.buildingNumber} onChange={value => update('buildingNumber', value)} placeholder="24" maxLength={255}/>
+              <LocationInput label={t("Street")} value={form.street} onChange={value => update('street', value)} placeholder="950" maxLength={255}/>
+              <LocationInput label={t("Zone")} value={form.zone} onChange={value => update('zone', value)} placeholder="66" inputMode="numeric" maxLength={10}/>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label><span className="mb-2 block text-xs font-black text-slate-600">{t("Municipality")}</span>
+                <select value={form.stateId} onChange={event => setForm(current => ({ ...current, stateId: event.target.value, cityId: '' }))} disabled={loadingRegions} className={selectClass}>
+                  <option value="">{loadingRegions ? t("Loading municipalities…") : t("Select municipality")}</option>
+                  {states.map(item => <option key={item.id} value={item.id}>{locale === 'ar' && item.nameAr ? item.nameAr : item.name}</option>)}
+                </select>
+              </label>
+              <label><span className="mb-2 block text-xs font-black text-slate-600">{t("Area")}</span>
+                <select value={form.cityId} onChange={event => update('cityId', event.target.value)} disabled={!form.stateId || loadingCities} className={selectClass}>
+                  <option value="">{loadingCities ? t("Loading areas…") : t("Select area")}</option>
+                  {cities.map(item => <option key={item.id} value={item.id}>{locale === 'ar' && item.nameAr ? item.nameAr : item.name}</option>)}
+                </select>
+              </label>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <LocationInput label={t("Place or address line (optional)")} value={form.baseAddress} onChange={value => update('baseAddress', value)} placeholder={t("Building or complex name")} maxLength={255}/>
+              <LocationInput label={t("Nearby landmark (optional)")} value={form.landmark} onChange={value => update('landmark', value)} placeholder={t("Opposite the metro station")} maxLength={255}/>
+            </div>
+            <label className="flex items-center gap-3 rounded-xl border border-blue-100 bg-blue-50/40 p-3 text-sm font-bold">
+              <input type="checkbox" checked={form.isDefault} onChange={event => update('isDefault', event.target.checked)} className="h-4 w-4 accent-[#0967ff]"/>
+              {t("Set as default booking location")}
+            </label>
+          </fieldset>
+          {error && <p role="alert" className="mt-4 rounded-xl bg-rose-50 p-3 text-sm font-bold text-rose-700">{error}</p>}
         </div>
-        <div className="sticky bottom-0 z-[500] flex items-center justify-between gap-3 border-t border-slate-100 bg-white/95 px-5 py-4 backdrop-blur sm:px-6"><p className="hidden text-xs font-semibold text-slate-400 sm:block">Required fields are marked above.</p><div className="ml-auto flex gap-3"><button onClick={() => setStep('map')} disabled={saving} className="rounded-xl px-5 py-3 text-sm font-black text-slate-500">Back</button><button onClick={() => void save()} disabled={saving || loadingRegions} className="inline-flex min-w-40 items-center justify-center gap-2 rounded-xl bg-[#0967ff] px-6 py-3 text-sm font-black text-white disabled:cursor-wait disabled:opacity-60">{saving ? <><LoaderCircle className="animate-spin" size={17}/>Saving…</> : <><MapPin size={17}/>Save location</>}</button></div></div>
-      </div>}
-    </div>
-  </div>
+      </div>
+      <div className="sticky bottom-0 z-[500] flex justify-end gap-3 border-t border-slate-100 bg-white/95 px-5 py-4 backdrop-blur">
+        <button type="button" onClick={onClose} disabled={saving} className="rounded-xl px-5 py-3 text-sm font-bold text-slate-600">{t("Cancel")}</button>
+        <button type="submit" disabled={saving || loadingRegions || loadingCities} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0967ff] px-5 py-3 text-sm font-black text-white disabled:opacity-60">
+          {saving ? <><LoaderCircle className="animate-spin" size={17}/>{t("Saving…")}</> : entry ? t("Save changes") : t("Save location")}
+        </button>
+      </div>
+    </form>}
+  </dialog>
 }
 
-function LocationMap({ latitude, longitude, onSelect }: { latitude?: number; longitude?: number; onSelect: (latitude: number, longitude: number) => void }) {
+function LocationMap({ latitude, longitude, onSelect }: { latitude?: number; longitude?: number; onSelect?: (latitude: number, longitude: number) => void }) {
+  const { t } = useAccountText()
   const container = useRef<HTMLDivElement>(null)
   const map = useRef<L.Map | null>(null)
   const marker = useRef<L.Marker | null>(null)
+  const select = useRef(onSelect)
+  select.current = onSelect
 
   useEffect(() => {
     if (!container.current || map.current) return
-    const instance = L.map(container.current, { zoomControl: false, preferCanvas: true }).setView([latitude ?? 25.2854, longitude ?? 51.5310], latitude === undefined ? 12 : 16)
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(instance)
-    L.control.zoom({ position: 'topright' }).addTo(instance)
-    instance.on('click', event => onSelect(event.latlng.lat, event.latlng.lng))
+    const interactive = Boolean(select.current)
+    const instance = L.map(container.current, {
+      zoomControl: false, dragging: interactive, keyboard: interactive, doubleClickZoom: interactive, scrollWheelZoom: false,
+      touchZoom: interactive, boxZoom: interactive,
+    }).setView([latitude ?? 25.2854, longitude ?? 51.5310], latitude === undefined ? 12 : 16)
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>' }).addTo(instance)
+    if (interactive) {
+      L.control.zoom({ position: 'topright' }).addTo(instance)
+      instance.on('click', event => select.current?.(event.latlng.lat, event.latlng.lng))
+    }
     map.current = instance
-    window.setTimeout(() => instance.invalidateSize(), 0)
-    return () => { instance.remove(); map.current = null }
+    const timer = window.setTimeout(() => instance.invalidateSize(), 0)
+    return () => { window.clearTimeout(timer); instance.remove(); map.current = null; marker.current = null }
   }, [])
 
   useEffect(() => {
@@ -567,89 +903,116 @@ function LocationMap({ latitude, longitude, onSelect }: { latitude?: number; lon
     if (!instance || latitude === undefined || longitude === undefined) return
     if (!marker.current) marker.current = L.marker([latitude, longitude], { keyboard: false }).addTo(instance)
     else marker.current.setLatLng([latitude, longitude])
-    instance.flyTo([latitude, longitude], Math.max(instance.getZoom(), 16), { animate: true, duration: .65 })
+    instance.setView([latitude, longitude], Math.max(instance.getZoom(), 16), { animate: false })
   }, [latitude, longitude])
 
-  return <div ref={container} className="h-full w-full" aria-label="Interactive location map"/>
+  return <>
+    <div dir="ltr" ref={container} className="h-full w-full" aria-label={t(onSelect ? 'Interactive location map' : 'Map pin preview')}/>
+    {onSelect && <button type="button" onClick={() => {
+      const center = map.current?.getCenter()
+      if (center) onSelect(center.lat, center.lng)
+    }} className="absolute bottom-7 start-4 z-[450] flex h-10 items-center gap-2 rounded-xl bg-white px-3 text-sm font-bold text-[#0967ff] shadow-xl hover:bg-blue-50">
+      <MapPin size={17}/>{t("Use map center")}
+    </button>}
+  </>
 }
 
-function LocationInput({ label, value, onChange, placeholder, inputMode = 'text', className = '' }: { label: string; value: string; onChange: (value: string) => void; placeholder: string; inputMode?: 'text' | 'numeric'; className?: string }) {
-  return <label className={className}><span className="mb-2 block text-xs font-black text-slate-600">{label}</span><input value={value} onChange={event => onChange(event.target.value)} placeholder={placeholder} inputMode={inputMode} className="h-12 w-full rounded-xl border border-slate-100 bg-slate-50 px-4 text-sm font-bold text-slate-700 outline-none placeholder:font-medium placeholder:text-slate-400 focus:border-[#0967ff] focus:ring-2 focus:ring-blue-100"/></label>
+function LocationInput({ label, value, onChange, placeholder, maxLength, inputMode = 'text' }: { label: string; value: string; onChange: (value: string) => void; placeholder: string; maxLength: number; inputMode?: 'text' | 'numeric' }) {
+  return <label><span className="mb-2 block text-xs font-black text-slate-600">{label}</span><input value={value} onChange={event => onChange(event.target.value)} placeholder={placeholder} inputMode={inputMode} dir={inputMode === 'numeric' ? 'ltr' : 'auto'} maxLength={maxLength} className="h-12 w-full rounded-xl border border-slate-100 bg-slate-50 px-4 text-sm font-bold text-slate-700 outline-none placeholder:font-medium placeholder:text-slate-400 focus:border-[#0967ff] focus:ring-2 focus:ring-blue-100"/></label>
 }
 
 function NotificationsView({ navigate }: { navigate: Navigate }) {
-  const data = useHelpyData()
+  const { t, locale, number } = useAccountText()
+  const { notifications: rows, notificationsLoading, notificationsError, refreshNotifications, markNotificationsRead } = useHelpyData()
+  const [markingAll, setMarkingAll] = useState(false)
+  const [hasReadError, setReadError] = useState(false)
+  useEffect(() => { void refreshNotifications() }, [refreshNotifications])
   type NotificationRow = { id: string; icon: ElementType; iconClass: string; title: string; description: string; time: string; unread: boolean; screen: Screen; params?: any }
-  const mapNotification = (value: unknown, index: number): NotificationRow => {
-    const row = value && typeof value === 'object' ? value as Record<string, unknown> : {}
+  const mapNotification = (row: HelpyNotification): NotificationRow => {
     const text = (...keys: string[]) => String(keys.map(key => row[key]).find(item => item !== null && item !== undefined && item !== '') || '')
     const type = text('notification_type', 'type', 'event_type').toLowerCase()
-    const bookingId = text('booking_id', 'order_id')
+    const bookingValue = text('booking_id', 'order_id')
+    const bookingId = /^[1-9]\d*$/.test(bookingValue) ? bookingValue : ''
     const peerId = text('sender_id', 'vendor_id', 'from_id')
     const isMessage = type.includes('message') || type.includes('chat')
     const isWallet = type.includes('wallet') || type.includes('payment') || type.includes('refund')
     const isReview = type.includes('review') || type.includes('rating')
     const isOffer = type.includes('offer') || type.includes('promo')
-    const target: Screen = bookingId ? 'order-detail' : isMessage ? 'chat-thread' : isWallet ? 'wallet' : isReview ? 'reviews' : isOffer ? 'deals' : 'notifications'
-    const Icon = bookingId ? CalendarDays : isMessage ? MessageCircle : isWallet ? Wallet : isReview ? Star : isOffer ? Gift : Bell
-    const iconClass = bookingId ? 'bg-blue-50 text-[#0967ff]' : isMessage ? 'bg-violet-50 text-violet-600' : isWallet ? 'bg-emerald-50 text-emerald-600' : isReview ? 'bg-amber-50 text-amber-600' : isOffer ? 'bg-rose-50 text-rose-500' : 'bg-blue-50 text-[#0967ff]'
-    return { id: text('notification_history_id', 'id', 'notification_id') || String(index), icon: Icon, iconClass, title: text('title', 'notification_title', 'subject') || 'Helpy update', description: text('message', 'body', 'description', 'notification_message'), time: text('created_at_formatted', 'time_ago', 'created_at', 'date'), unread: !row.read_at && row.is_read !== 1 && row.is_read !== true && row.status !== 'read', screen: target, params: bookingId ? { id: bookingId } : peerId ? { peerId } : undefined }
+    const isBookingChat = type === 'booking_chat_message' && Boolean(bookingId)
+    const target: Screen = isBookingChat ? 'chat-thread' : bookingId ? 'order-detail' : isMessage ? 'chat' : isWallet ? 'wallet' : isReview ? 'reviews' : isOffer ? 'deals' : 'notifications'
+    const Icon = isMessage ? MessageCircle : bookingId ? CalendarDays : isWallet ? Wallet : isReview ? Star : isOffer ? Gift : Bell
+    const iconClass = isMessage ? 'bg-violet-50 text-violet-600' : bookingId ? 'bg-blue-50 text-[#0967ff]' : isWallet ? 'bg-emerald-50 text-emerald-600' : isReview ? 'bg-amber-50 text-amber-600' : isOffer ? 'bg-rose-50 text-rose-500' : 'bg-blue-50 text-[#0967ff]'
+    return { id: helpyNotificationId(row), icon: Icon, iconClass, title: localizedAccountField(row, locale, 'title', 'notification_title', 'subject') || t('Helpy update'), description: localizedAccountField(row, locale, 'message', 'body', 'description', 'notification_message'), time: text('created_at_formatted', 'time_ago', 'created_at', 'date'), unread: isUnreadHelpyNotification(row), screen: target, params: bookingId ? { id: bookingId } : peerId ? { peerId } : undefined }
   }
-  const [notifications, setNotifications] = useState<NotificationRow[]>([])
-  const [error, setError] = useState('')
-  useEffect(() => { setNotifications(data.notifications.map(mapNotification)) }, [data.notifications])
+  const notifications = rows.map(mapNotification)
   const unreadCount = notifications.filter(notification => notification.unread).length
   const markAllRead = async () => {
-    const previous = notifications
-    setNotifications(items => items.map(item => ({ ...item, unread: false }))); setError('')
-    try { await helpyApi.markAllNotificationsRead(); await data.refreshAccount() } catch (cause) { setNotifications(previous); setError(cause instanceof Error ? cause.message : 'Unable to mark notifications as read.') }
-  }
-  const open = async (id: string, target: Screen, params?: any) => {
-    setNotifications(items => items.map(item => item.id === id ? { ...item, unread: false } : item))
-    try { await helpyApi.markNotificationRead(id) } catch { /* Keep navigation responsive if this notification was already read. */ }
-    if (target !== 'notifications') navigate(target, params)
-  }
-  return <>
-    <PageHeading eyebrow="The latest from Helpy" title="Notifications" description={unreadCount ? `${unreadCount} updates are waiting for you. Stay on top of every booking, message and wallet movement.` : 'You are all caught up. New booking and account updates will appear here.'} action={<button onClick={() => void markAllRead()} disabled={!unreadCount} className="rounded-xl border border-blue-100 bg-white px-4 py-3 text-sm font-black text-[#0967ff] transition hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-50">Mark all as read</button>} />
-    {error && <div role="alert" className="mb-5 rounded-2xl border border-rose-100 bg-rose-50 px-4 py-3 text-sm font-bold text-rose-600">{error}</div>}
-    {data.accountLoading && !notifications.length && <div className="rounded-[28px] border border-blue-100 bg-white px-6 py-16 text-center text-sm font-bold text-slate-500">Loading notifications from Helpy…</div>}
-    {!data.accountLoading && !notifications.length && <div className="rounded-[28px] border border-dashed border-blue-200 bg-white px-6 py-20 text-center"><span className="mx-auto grid h-16 w-16 place-items-center rounded-3xl bg-blue-50 text-[#0967ff]"><Bell size={28}/></span><h2 className="mt-5 text-xl font-black text-[#0b1637]">You are all caught up</h2><p className="mt-2 text-sm font-medium text-slate-500">New booking and account notifications will appear here.</p></div>}
-    {!!notifications.length &&
-    <section className="overflow-hidden rounded-[28px] border border-blue-100 bg-white shadow-sm"><div className="flex items-center justify-between border-b border-slate-100 px-6 py-4"><span className="text-xs font-black uppercase tracking-[.15em] text-slate-400">Today</span>{unreadCount > 0 && <span className="rounded-full bg-[#0967ff] px-2.5 py-1 text-[10px] font-black text-white">{unreadCount} new</span>}</div><div className="divide-y divide-slate-100">{notifications.map(({ id, icon: Icon, iconClass, title, description, time, unread, screen: target, params }) => <button key={id} onClick={() => open(id, target, params)} className={`flex w-full items-start gap-4 px-6 py-5 text-left transition hover:bg-slate-50 ${unread ? 'bg-blue-50/40' : ''}`}><span className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl ${iconClass}`}><Icon size={19} /></span><span className="min-w-0 flex-1"><span className="flex flex-wrap items-center justify-between gap-2"><span className="text-sm font-black text-[#0b1637]">{title}</span><span className="text-xs font-bold text-slate-400">{time}</span></span><span className="mt-1 block max-w-2xl text-sm leading-6 font-medium text-slate-500">{description}</span></span>{unread && <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-[#0967ff]" />}</button>)}</div></section>
+    setMarkingAll(true)
+    setReadError(false)
+    try {
+      await markNotificationsRead()
+    } catch {
+      setReadError(true)
+    } finally {
+      setMarkingAll(false)
     }
-  </>
-}
-
-function ContactView({ navigate }: { navigate: Navigate }) {
-  const [subject, setSubject] = useState('Booking help')
-  const [message, setMessage] = useState('')
-  const [sent, setSent] = useState(false)
+  }
+  const open = ({ id, unread, screen, params }: NotificationRow) => {
+    if (id && unread) {
+      setReadError(false)
+      void markNotificationsRead(id).catch(() => setReadError(true))
+    }
+    if (screen !== 'notifications') navigate(screen, params)
+  }
+  const refresh = () => {
+    setReadError(false)
+    void refreshNotifications()
+  }
   return <>
-    <PageHeading eyebrow="We are here for you" title="How can we help?" description="Get fast answers, chat with our support team or send us the details and we’ll follow up." action={<button onClick={() => navigate('chat-thread', { name: 'Helpy Support', providerBg: 'bg-brand-500', providerEmoji: 'HS' })} className="inline-flex items-center gap-2 rounded-xl bg-[#0967ff] px-4 py-3 text-sm font-black text-white shadow-lg shadow-blue-200 transition hover:bg-[#0759df]"><MessageCircle size={17} />Chat with us</button>} />
-    <section className="grid gap-4 md:grid-cols-3"><button onClick={() => navigate('chat-thread', { name: 'Helpy Support', providerBg: 'bg-brand-500', providerEmoji: 'HS' })} className="group rounded-[24px] border border-blue-100 bg-white p-5 text-left shadow-sm transition"><span className="grid h-11 w-11 place-items-center rounded-2xl bg-blue-50 text-[#0967ff]"><MessageCircle size={20} /></span><h2 className="mt-5 text-base font-black text-[#0b1637]">Live chat</h2><p className="mt-1 text-sm leading-6 font-medium text-slate-500">The quickest route for booking questions.</p><span className="mt-4 inline-flex items-center gap-1 text-sm font-black text-[#0967ff]">Start chat <ArrowRight size={14} /></span></button><a href="tel:+97452055553" className="group rounded-[24px] border border-blue-100 bg-white p-5 shadow-sm transition"><span className="grid h-11 w-11 place-items-center rounded-2xl bg-emerald-50 text-emerald-600"><Phone size={20} /></span><h2 className="mt-5 text-base font-black text-[#0b1637]">Call Helpy</h2><p className="mt-1 text-sm leading-6 font-medium text-slate-500">+974 5205 5553<br />Sun–Thu, 10 AM–4 PM</p><span className="mt-4 inline-flex items-center gap-1 text-sm font-black text-[#0967ff]">Call now <ArrowRight size={14} /></span></a><a href="mailto:helpyapp.tech@gmail.com" className="group rounded-[24px] border border-blue-100 bg-white p-5 shadow-sm transition"><span className="grid h-11 w-11 place-items-center rounded-2xl bg-violet-50 text-violet-600"><Mail size={20} /></span><h2 className="mt-5 text-base font-black text-[#0b1637]">Email us</h2><p className="mt-1 text-sm leading-6 font-medium text-slate-500">helpyapp.tech@gmail.com<br />We reply within one business day.</p><span className="mt-4 inline-flex items-center gap-1 text-sm font-black text-[#0967ff]">Write email <ArrowRight size={14} /></span></a></section>
-    <section className="mt-6 grid gap-6 2xl:grid-cols-[minmax(0,1fr)_320px]"><div className="rounded-[28px] border border-blue-100 bg-white p-6 shadow-sm sm:p-7"><h2 className="text-xl font-black text-[#0b1637]">Send a message</h2><p className="mt-1 text-sm leading-6 font-medium text-slate-500">Tell us a little about what you need. Including a booking reference helps us respond faster.</p>{sent ? <div className="mt-6 rounded-2xl border border-emerald-100 bg-emerald-50 p-6 text-center"><span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-white text-emerald-600 shadow-sm"><CheckCircle2 size={24} /></span><h3 className="mt-4 text-lg font-black text-emerald-800">Your message is on its way</h3><p className="mt-1 text-sm font-semibold text-emerald-700">We’ll get back to you within one business day.</p><button onClick={() => { setSent(false); setMessage('') }} className="mt-4 text-sm font-black text-[#0967ff]">Send another message</button></div> : <><div className="mt-6"><label className="text-xs font-black text-slate-600">Topic</label><select value={subject} onChange={event => setSubject(event.target.value)} className="mt-2 h-12 w-full rounded-xl border border-slate-100 bg-slate-50 px-4 text-sm font-bold text-slate-700 outline-none focus:border-[#0967ff] focus:ring-2 focus:ring-blue-100"><option>Booking help</option><option>Payment or wallet</option><option>Provider feedback</option><option>Privacy & data</option><option>Something else</option></select></div><div className="mt-4"><label className="text-xs font-black text-slate-600">Message</label><textarea value={message} onChange={event => setMessage(event.target.value)} rows={5} placeholder="Describe your question or issue…" className="mt-2 w-full resize-none rounded-xl border border-slate-100 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-700 outline-none placeholder:text-slate-400 focus:border-[#0967ff] focus:ring-2 focus:ring-blue-100" /></div><button onClick={() => setSent(true)} disabled={!message.trim()} className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#0967ff] px-5 py-3.5 text-sm font-black text-white transition hover:bg-[#0759df] disabled:cursor-not-allowed disabled:opacity-50"><Send size={16} />Send message</button></>}</div><div className="rounded-[28px] border border-blue-100 bg-[#0b63e6] p-6 text-white shadow-lg shadow-blue-100"><span className="grid h-11 w-11 place-items-center rounded-2xl bg-white/15"><Sparkles size={20} /></span><h2 className="mt-5 text-xl font-black">A smoother service, every time.</h2><p className="mt-3 text-sm leading-6 font-semibold text-blue-100">Need to change a booking? The fastest option is often to message your provider directly from your order.</p><button onClick={() => navigate('orders')} className="mt-6 inline-flex items-center gap-2 rounded-xl bg-white px-4 py-3 text-sm font-black text-[#0967ff] transition">View my bookings <ArrowRight size={15} /></button></div></section>
-  </>
-}
-
-function LegalView({ type, navigate }: { type: 'terms' | 'privacy'; navigate: Navigate }) {
-  const [active, setActive] = useState(0)
-  const sections = legalSections[type]
-  const title = type === 'terms' ? 'Terms of service' : 'Privacy & your data'
-  const description = type === 'terms' ? 'A plain-language guide to using Helpy, booking trusted providers and resolving questions.' : 'A clear overview of how we handle your information while helping you book with confidence.'
-  return <>
-    <PageHeading eyebrow={type === 'terms' ? 'Legal information' : 'Privacy centre'} title={title} description={description} action={<button onClick={() => navigate('contact-us')} className="inline-flex items-center gap-2 rounded-xl border border-blue-100 bg-white px-4 py-3 text-sm font-black text-[#0967ff] transition hover:bg-blue-50"><MessageCircle size={16} />Ask a question</button>} />
-    <section className="grid items-start gap-6 2xl:grid-cols-[260px_minmax(0,1fr)]"><aside className="rounded-[24px] border border-blue-100 bg-white p-3 shadow-sm 2xl:sticky 2xl:top-24"><p className="px-3 pb-2 pt-1 text-[10px] font-black uppercase tracking-[.16em] text-slate-400">On this page</p><div className="space-y-1">{sections.map(([heading], index) => <button key={heading} onClick={() => setActive(index)} className={`flex w-full items-center gap-2 rounded-xl px-3 py-3 text-left text-sm font-bold transition ${active === index ? 'bg-blue-50 text-[#0967ff]' : 'text-slate-600 hover:bg-slate-50'}`}><span className={`h-1.5 w-1.5 rounded-full ${active === index ? 'bg-[#0967ff]' : 'bg-slate-300'}`} />{heading.replace(/^\d+\.\s/, '')}</button>)}</div></aside><article className="rounded-[28px] border border-blue-100 bg-white p-6 shadow-sm sm:p-8"><div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-5"><div><p className="text-sm font-black text-[#0b1637]">Helpy {type === 'terms' ? 'Terms of Service' : 'Privacy Policy'}</p><p className="mt-1 text-xs font-semibold text-slate-500">Last updated May 2024</p></div><span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-black text-emerald-600"><ShieldCheck size={14} />Easy to understand</span></div><div className="mt-7 space-y-7">{sections.map(([heading, body], index) => <section key={heading} className={`scroll-mt-28 rounded-2xl p-1 transition ${active === index ? 'bg-blue-50/60' : ''}`}><div className="p-4"><h2 className="text-lg font-black tracking-tight text-[#0b1637]">{heading}</h2><p className="mt-3 max-w-3xl text-sm leading-7 font-medium text-slate-600">{body}</p></div></section>)}</div>{type === 'privacy' && <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-red-100 bg-red-50 p-5"><div><p className="text-sm font-black text-[#0b1637]">Delete your Helpy account</p><p className="mt-1 text-xs font-semibold text-slate-500">Submit a permanent deletion request. Confirmed requests are completed within 30 days.</p></div><a href="/delete-account/" className="inline-flex items-center gap-2 rounded-xl bg-[#d9363e] px-4 py-3 text-sm font-black text-white"><Trash2 size={16} />Delete account</a></div>}<div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-[#f7faff] p-5"><div><p className="text-sm font-black text-[#0b1637]">Need a hand with this?</p><p className="mt-1 text-xs font-semibold text-slate-500">Our support team can clarify an account, booking or privacy question.</p></div><button onClick={() => navigate('contact-us')} className="rounded-xl bg-[#0967ff] px-4 py-3 text-sm font-black text-white">Contact support</button></div></article></section>
+    <PageHeading title={t('Notifications')} action={<div className="flex flex-wrap items-center gap-2">
+      <button onClick={refresh} disabled={notificationsLoading} className="inline-flex items-center gap-2 rounded-xl border border-blue-100 bg-white px-4 py-3 text-sm font-black text-[#0967ff] transition hover:bg-blue-50 disabled:opacity-50">
+        <RefreshCw size={16} aria-hidden="true" className={notificationsLoading ? 'motion-safe:animate-spin' : ''} />
+        {t('Refresh notifications')}
+      </button>
+      <button onClick={() => void markAllRead()} disabled={!unreadCount || markingAll} className="rounded-xl border border-blue-100 bg-white px-4 py-3 text-sm font-black text-[#0967ff] transition hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-50">{t('Mark all as read')}</button>
+    </div>} />
+    {hasReadError && <div role="alert" className="mb-5 rounded-2xl border border-rose-100 bg-rose-50 px-4 py-3 text-sm font-bold text-rose-600">{t('Unable to mark notifications as read.')}</div>}
+    {notificationsError && <p role="alert" className="mb-5 rounded-2xl border border-rose-100 bg-rose-50 px-4 py-3 text-sm font-bold text-rose-700">
+      {t('Couldn’t load notifications')} <button className="underline" onClick={refresh}>{t('Try again')}</button>
+    </p>}
+    {notificationsLoading && !notifications.length && <p role="status" className="rounded-[28px] border border-blue-100 bg-white px-6 py-16 text-center text-sm font-bold text-slate-500">{t('Loading notifications from Helpy…')}</p>}
+    {!notificationsLoading && !notificationsError && !notifications.length && <div className="rounded-[28px] border border-dashed border-blue-200 bg-white px-6 py-20 text-center">
+      <span className="mx-auto grid h-16 w-16 place-items-center rounded-3xl bg-blue-50 text-[#0967ff]"><Bell size={28} /></span>
+      <h2 className="mt-5 text-xl font-black text-[#0b1637]">{t('You are all caught up')}</h2>
+      <p className="mt-2 text-sm font-medium text-slate-500">{t('New booking and account notifications will appear here.')}</p>
+    </div>}
+    {!!notifications.length && <section className="overflow-hidden rounded-[28px] border border-blue-100 bg-white shadow-sm">
+      <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
+        <span className="text-xs font-black uppercase tracking-[.15em] text-slate-400">{t('Recent')}</span>
+        {unreadCount > 0 && <span className="rounded-full bg-[#0967ff] px-2.5 py-1 text-[10px] font-black text-white">{t('{count} new', { count: number(unreadCount) })}</span>}
+      </div>
+      <div className="divide-y divide-slate-100">
+        {notifications.map((notification, index) => {
+          const { id, icon: Icon, iconClass, title, description, time, unread } = notification
+          return <button key={id || 'unknown:' + index} onClick={() => open(notification)} className={`flex w-full items-start gap-4 px-6 py-5 text-start transition hover:bg-slate-50 ${unread ? 'bg-blue-50/40' : ''}`}>
+            <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl ${iconClass}`}><Icon size={19} /></span>
+            <span className="min-w-0 flex-1">
+              <span className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-sm font-black text-[#0b1637]"><bdi>{title}</bdi></span>
+                <span className="text-xs font-bold text-slate-400"><bdi>{time}</bdi></span>
+              </span>
+              <span className="mt-1 block max-w-2xl text-sm leading-6 font-medium text-slate-500"><bdi>{description}</bdi></span>
+            </span>
+            {unread && <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-[#0967ff]" />}
+          </button>
+        })}
+      </div>
+    </section>}
   </>
 }
 
 function Field({ label, value, editing, onChange, type = 'text' }: { label: string; value: string; editing: boolean; onChange: (value: string) => void; type?: string }) {
-  return <label className="block min-w-0"><span className="mb-2 block text-xs font-bold text-slate-500">{label}</span>{editing ? <input value={value} type={type} onChange={event => onChange(event.target.value)} className="h-12 min-w-0 w-full rounded-xl border border-blue-100 bg-blue-50/50 px-4 text-sm font-semibold text-[#0b1637] outline-none focus:border-[#0967ff] focus:ring-2 focus:ring-blue-100" /> : <div className="min-h-12 min-w-0 rounded-xl border border-slate-100 bg-slate-50 px-4 py-3 text-sm font-semibold leading-6 text-slate-700 [overflow-wrap:anywhere]">{value || 'Not provided'}</div>}</label>
-}
-
-function ToggleRow({ label, description, enabled, onChange }: { label: string; description: string; enabled: boolean; onChange: () => void }) {
-  return <div className="flex items-center gap-3 rounded-xl bg-slate-50 p-3"><button onClick={onChange} className={`relative h-6 w-11 shrink-0 rounded-full transition ${enabled ? 'bg-[#0967ff]' : 'bg-slate-300'}`} role="switch" aria-checked={enabled} aria-label={label}><span className={`absolute top-1 h-4 w-4 rounded-full bg-white shadow-sm transition ${enabled ? 'left-6' : 'left-1'}`} /></button><div><p className="text-sm font-black text-[#0b1637]">{label}</p><p className="mt-0.5 text-xs font-semibold text-slate-500">{description}</p></div></div>
-}
-
-function TextInput({ label, value, onChange, placeholder }: { label: string; value: string; onChange: (value: string) => void; placeholder: string }) {
-  return <label><span className="mb-2 block text-xs font-black text-slate-600">{label}</span><input value={value} onChange={event => onChange(event.target.value)} placeholder={placeholder} className="h-12 w-full rounded-xl border border-slate-100 bg-slate-50 px-4 text-sm font-bold text-slate-700 outline-none placeholder:font-medium placeholder:text-slate-400 focus:border-[#0967ff] focus:ring-2 focus:ring-blue-100" /></label>
+  const { t } = useAccountText()
+  const direction = type === 'email' || type === 'tel' ? 'ltr' : 'auto'
+  return <label className="block min-w-0"><span className="mb-2 block text-xs font-bold text-slate-500">{label}</span>{editing ? <input value={value} type={type} dir={direction} onChange={event => onChange(event.target.value)} className="h-12 min-w-0 w-full rounded-xl border border-blue-100 bg-blue-50/50 px-4 text-sm font-semibold text-[#0b1637] outline-none focus:border-[#0967ff] focus:ring-2 focus:ring-blue-100" /> : <div className="min-h-12 min-w-0 rounded-xl border border-slate-100 bg-slate-50 px-4 py-3 text-sm font-semibold leading-6 text-slate-700 [overflow-wrap:anywhere]">{value ? <bdi dir={direction}>{value}</bdi> : t('Not provided')}</div>}</label>
 }

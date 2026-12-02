@@ -22,7 +22,10 @@ export default function ProfilePage() {
   const profile = data.profile
   const signedIn = hasHelpyUserSession()
   const initials = (profile?.name || 'H').split(/\s+/).map(word => word[0]).join('').slice(0, 2).toUpperCase()
-  const signOut = () => { helpyApi.clearSession(); window.location.assign(`${window.location.pathname}${window.location.search}#home`) }
+  const signOut = () => {
+    void helpyApi.signOut()
+    navigate('home')
+  }
   return <div className="relative flex flex-1 flex-col overflow-hidden bg-[#edf7ff]">
     <div className="absolute inset-0 bg-[linear-gradient(180deg,#f7fcff_0%,#edf7ff_46%,#f3f8ff_100%)]"/>
     <div className="relative z-10 flex items-center justify-between px-5 pb-3 pt-3"><div><h1 className="text-[24px] font-bold text-gray-900">Profile</h1><p className="mt-0.5 text-[12px] text-gray-400">Manage your account and preferences</p></div><button onClick={() => navigate('notifications')} className="relative grid h-10 w-10 place-items-center rounded-xl bg-white shadow-sm"><Bell size={19} className="text-gray-600"/>{data.notifications.length > 0 && <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-brand-500"/>}</button></div>

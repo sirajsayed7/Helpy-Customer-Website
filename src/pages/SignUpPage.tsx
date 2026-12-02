@@ -50,7 +50,7 @@ export const PHONE_COUNTRIES = COUNTRY_CODES.map(([iso, name, dial]) => ({
 }))
 
 export default function SignUpPage() {
-  const { goBack, navigate } = useNav()
+  const { goBack, navigate, params } = useNav()
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
   const [phoneNumber, setPhoneNumber] = useState('')
@@ -86,7 +86,7 @@ export default function SignUpPage() {
     setError('')
     try {
       await requestRegistrationOtp(cleanEmail, cleanPhone)
-      navigate('verify', { email: cleanEmail, firstName: cleanFirstName, lastName: cleanLastName, fullName: `${cleanFirstName} ${cleanLastName}`, phoneNumber: cleanPhone, signup: true })
+      navigate('verify', { email: cleanEmail, firstName: cleanFirstName, lastName: cleanLastName, fullName: `${cleanFirstName} ${cleanLastName}`, phoneNumber: cleanPhone, signup: true, returnTo: params?.returnTo })
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Unable to send the verification code.')
     } finally {
@@ -110,7 +110,7 @@ export default function SignUpPage() {
       <label className="mx-2 mt-4 flex cursor-pointer items-start gap-3 text-[12px] font-semibold leading-5 text-[#61738f]"><button type="button" onClick={() => setAccepted(value => !value)} className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-md border transition ${accepted ? 'border-[#0967ff] bg-[#0967ff] text-white' : 'border-[#bdcce0] bg-white text-transparent'}`} aria-label="Accept terms"><Check size={14} strokeWidth={3}/></button><span>I agree to Helpy’s <button type="button" onClick={() => navigate('terms')} className="font-black text-[#0967ff]">Terms</button> and <button type="button" onClick={() => navigate('privacy')} className="font-black text-[#0967ff]">Privacy Policy</button>.</span></label>
       {error && <p role="alert" className="mx-2 mt-3 text-[12px] font-bold text-red-500">{error}</p>}
       <button onClick={submit} disabled={loading} className="mx-2 mt-4 h-[54px] rounded-[18px] bg-gradient-to-r from-[#0967ff] to-[#005bdc] text-[15px] font-black text-white shadow-[0_15px_30px_rgba(9,103,255,.24)] disabled:cursor-wait disabled:opacity-70">{loading ? 'Sending code…' : 'Create account'}</button>
-      <p className="mt-4 text-center text-[13px] font-semibold text-[#667793]">Already have an account? <button onClick={() => navigate('login')} className="font-black text-[#0967ff]">Sign in</button></p>
+      <p className="mt-4 text-center text-[13px] font-semibold text-[#667793]">Already have an account? <button onClick={() => navigate('login', { returnTo: params?.returnTo })} className="font-black text-[#0967ff]">Sign in</button></p>
     </div>
   </div>
 }

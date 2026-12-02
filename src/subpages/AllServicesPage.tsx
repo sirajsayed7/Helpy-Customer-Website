@@ -5,26 +5,6 @@ import { useNav } from '../context/NavContext'
 import { useHelpyData } from '../context/HelpyDataContext'
 import { mobileServiceParams } from '../mobileCatalog'
 
-const SERVICES = [
-  {cat:'Home', provider:'Scrubs Cleaning', name:'General Cleaning', price:160, rating:4.8, reviews:230, dist:'2.27 KM', img:'/assets/scrubs-hero.png', fit:'object-cover object-top', badge:'Verified', service:{provider:'Scrubs Cleaning',name:'General Cleaning',price:'160.00',providerBg:'bg-red-500',providerEmoji:'SC',providerImage:'/assets/scrubs-leaf-logo-clean.png',heroImg:'/assets/scrubs-booking-hero-clean.png'}},
-  {cat:'Home', provider:'CleanPro Services', name:'Deep Clean', price:160, rating:4.6, reviews:98, dist:'6.3 KM', img:'/assets/ai-banner-home-cleaning.jpg', fit:'object-cover object-center', badge:'20% OFF', service:{provider:'CleanPro Services',name:'Deep Clean',price:'160.00',providerBg:'bg-teal-500',providerEmoji:'CP',providerImage:'/assets/ai-avatar-cleanpro.jpg',heroImg:'/assets/ai-banner-home-cleaning.jpg'}},
-  {cat:'Home', provider:'Happy Home Services', name:'Regular Clean', price:140, rating:4.7, reviews:185, dist:'4.1 KM', img:'/assets/ai-avatar-happyhome.jpg', fit:'object-cover object-center', badge:'Available today', service:{provider:'Happy Home Services',name:'Regular Clean',price:'140.00',providerBg:'bg-amber-400',providerEmoji:'HH',providerImage:'/assets/ai-avatar-happyhome.jpg'}},
-  {cat:'Car', provider:'Sparkle Auto Wash', name:'Premium Wash', price:75, rating:4.7, reviews:98, dist:'3.2 KM', img:'/assets/ai-profile-sparkle-carwash.jpg', fit:'object-cover object-center', badge:'30% OFF', service:{provider:'Sparkle Auto Wash',name:'Premium Wash',price:'75.00',providerBg:'bg-blue-500',providerEmoji:'SA',providerImage:'/assets/ai-profile-sparkle-carwash.jpg',heroImg:'/assets/ai-banner-sparkle-carwash.jpg'}},
-  {cat:'Laundry', provider:'FreshFold Laundry', name:'Wash & Fold', price:35, rating:4.8, reviews:126, dist:'2.8 KM', img:'/assets/ai-provider-freshfold-real-wallpaper.png', fit:'object-cover object-center', badge:'Pickup', service:{provider:'FreshFold Laundry',name:'Wash & Fold',price:'35.00',providerBg:'bg-sky-500',providerEmoji:'FL',providerImage:'/assets/ai-provider-freshfold-real-logo.png',heroImg:'/assets/ai-provider-freshfold-real-wallpaper.png'}},
-  {cat:'Laundry', provider:'Pearl Laundry Care', name:'Dry Cleaning', price:55, rating:4.7, reviews:91, dist:'3.6 KM', img:'/assets/ai-homecat-laundry-modern.png', fit:'object-contain object-center', badge:'Premium care', service:{provider:'Pearl Laundry Care',name:'Dry Cleaning',price:'55.00',providerBg:'bg-blue-500',providerEmoji:'PL',providerImage:'/assets/ai-homecat-laundry-modern.png',heroImg:'/assets/ai-provider-freshfold-real-wallpaper.png'}},
-  {cat:'Salon', provider:'Glow Salon & Spa', name:'Salon & Spa Package', price:120, rating:4.9, reviews:215, dist:'5.1 KM', img:'/assets/ai-profile-glow-salon.jpg', fit:'object-cover object-top', badge:'15% OFF', service:{provider:'Glow Salon & Spa',name:'Salon & Spa Package',price:'120.00',providerBg:'bg-pink-500',providerEmoji:'GS',providerImage:'/assets/ai-profile-glow-salon.jpg',heroImg:'/assets/ai-banner-glow-salon.jpg'}},
-  {cat:'Salon', provider:'Luxe Beauty Lounge', name:'Hair Styling', price:80, rating:4.8, reviews:143, dist:'3.8 KM', img:'/assets/ai-avatar-luxe.jpg', fit:'object-cover object-center', badge:'Home visit', service:{provider:'Luxe Beauty Lounge',name:'Hair Styling',price:'80.00',providerBg:'bg-rose-500',providerEmoji:'LB',providerImage:'/assets/ai-avatar-luxe.jpg',heroImg:'/assets/ai-banner-glow-salon.jpg'}},
-  {cat:'Maintenance', provider:'QuickFix Maintenance', name:'AC Service', price:120, rating:4.8, reviews:156, dist:'4.4 KM', img:'/assets/ai-avatar-quickfix.jpg', fit:'object-cover object-center', badge:'Verified', service:{provider:'QuickFix Maintenance',name:'AC Service',price:'120.00',providerBg:'bg-green-500',providerEmoji:'QF',providerImage:'/assets/ai-avatar-quickfix.jpg'}},
-  {cat:'Maintenance', provider:'Fix It All Repairs', name:'Plumbing Visit', price:90, rating:4.6, reviews:89, dist:'6.2 KM', img:'/assets/ai-avatar-fixit.jpg', fit:'object-cover object-center', badge:'Fast visit', service:{provider:'Fix It All Repairs',name:'Plumbing Visit',price:'90.00',providerBg:'bg-cyan-500',providerEmoji:'FI',providerImage:'/assets/ai-avatar-fixit.jpg'}},
-  {cat:'Digital', provider:'ByteCare Digital', name:'Device Setup', price:65, rating:4.8, reviews:134, dist:'Online', img:'/assets/ai-provider-bytecare-digital.png', fit:'object-cover object-center', badge:'Online', service:{provider:'ByteCare Digital',name:'Device Setup',price:'65.00',providerBg:'bg-cyan-500',providerEmoji:'BD',providerImage:'/assets/ai-provider-bytecare-digital.png',heroImg:'/assets/ai-provider-bytecare-digital.png'}},
-  {cat:'Digital', provider:'PixelNest Studio', name:'Website Starter', price:180, rating:4.9, reviews:88, dist:'Online', img:'/assets/ai-provider-pixelnest-studio.png', fit:'object-cover object-center', badge:'Business', service:{provider:'PixelNest Studio',name:'Website Starter',price:'180.00',providerBg:'bg-violet-500',providerEmoji:'PN',providerImage:'/assets/ai-provider-pixelnest-studio.png',heroImg:'/assets/ai-provider-pixelnest-studio.png'}},
-  {cat:'Education', provider:'BrightPath Tutors', name:'Math Tutoring', price:95, rating:4.8, reviews:112, dist:'Online', img:'/assets/ai-provider-brightpath-tutors.png', fit:'object-cover object-center', badge:'Online', service:{provider:'BrightPath Tutors',name:'Math Tutoring',price:'95.00',providerBg:'bg-amber-500',providerEmoji:'BT',providerImage:'/assets/ai-provider-brightpath-tutors.png',heroImg:'/assets/ai-provider-brightpath-tutors.png'}},
-  {cat:'Education', provider:'Summit Learning Hub', name:'Exam Prep Session', price:110, rating:4.9, reviews:76, dist:'Online', img:'/assets/ai-provider-summit-learning.png', fit:'object-cover object-center', badge:'Top rated', service:{provider:'Summit Learning Hub',name:'Exam Prep Session',price:'110.00',providerBg:'bg-emerald-500',providerEmoji:'SL',providerImage:'/assets/ai-provider-summit-learning.png',heroImg:'/assets/ai-provider-summit-learning.png'}},
-  {cat:'Deliveries', provider:'Doha Swift Delivery', name:'Same-day Delivery', price:40, rating:4.7, reviews:102, dist:'2.6 KM', img:'/assets/ai-homecat-delivery.png', fit:'object-contain object-center', badge:'Same-day', service:{provider:'Doha Swift Delivery',name:'Same-day Delivery',price:'40.00',providerBg:'bg-blue-500',providerEmoji:'DS',providerImage:'/assets/ai-homecat-delivery.png',heroImg:'/assets/ai-homecat-delivery.png'}},
-  {cat:'Travel', provider:'The Heritage', name:'Flights & Hotels Package', price:320, rating:4.8, reviews:164, dist:'Online', img:'/assets/ai-banner-heritage.jpg', fit:'object-cover object-center', badge:'30% OFF', service:{provider:'The Heritage',name:'Flights & Hotels Package',price:'320.00',providerBg:'bg-indigo-500',providerEmoji:'TH',providerImage:'/assets/ai-banner-heritage.jpg',heroImg:'/assets/ai-banner-heritage.jpg'}},
-]
-
-const CATEGORIES = ['All','Home','Car','Laundry','Salon','Maintenance','Digital','Education','Deliveries','Travel']
 const SORT_LABELS: Record<string, string> = {
   recommended: 'Recommended',
   'rating-high': 'Rating: High to Low',
@@ -34,10 +14,10 @@ const SORT_LABELS: Record<string, string> = {
 }
 
 export default function AllServicesPage() {
-  const { goBack, navigate } = useNav()
+  const { goBack, navigate, params } = useNav()
   const data = useHelpyData()
   const [category, setCategory] = useState('All')
-  const [query, setQuery] = useState('')
+  const [query, setQuery] = useState(() => typeof params?.query === 'string' ? params.query : '')
   const [sort, setSort] = useState('recommended')
   const [openSort, setOpenSort] = useState(false)
   const sortLabel = SORT_LABELS[sort] || 'Recommended'
@@ -73,7 +53,7 @@ export default function AllServicesPage() {
       <div className="relative z-20 px-4">
         <div className="h-[46px] rounded-[23px] bg-white shadow-sm flex items-center gap-2.5 px-4">
           <Search size={19} className="text-[#111827]"/>
-          <input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search all services..." className="flex-1 min-w-0 bg-transparent outline-none text-[14px] placeholder:text-[#73789b]" />
+          <input type="search" aria-label="Search all services" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search all services..." className="flex-1 min-w-0 bg-transparent outline-none text-[14px] placeholder:text-[#73789b]" />
         </div>
         <div className="mt-3 flex gap-2 overflow-x-auto pb-2 no-scrollbar">
           {categories.map(c=>(

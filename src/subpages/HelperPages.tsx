@@ -1,17 +1,26 @@
-import { useState } from 'react'
-import { ArrowLeft, Bell, Star, Heart, MapPin, ChevronRight, CreditCard, Plus, Minus, Clock, CheckCircle2, Search, Shield, FileText, MessageCircle, Phone, Mail, Send, CalendarDays, X } from 'lucide-react'
+import { lazy, useState } from 'react'
+import { ArrowLeft, Bell, CalendarDays, Heart, MapPin, Wallet } from 'lucide-react'
+import { helpyNotificationId, isUnreadHelpyNotification } from '../api/helpy'
+import { useHelpyData } from '../context/HelpyDataContext'
 import { useNav } from '../context/NavContext'
 import { StatusBar } from '../components/shared'
+import { DesktopSavedProvider, SaveButton, useDesktopSaved } from '../desktop/DesktopSaved'
+import { customerDirection, useCustomerLanguage } from '../lib/customerLanguage'
+import { customerText } from '../lib/customerLanguageText'
+import { mobileServiceParams } from '../mobileCatalog'
+
+const DesktopHelp = lazy(() => import('../desktop/DesktopHelp'))
 
 /* ── shared sub-page shell ── */
 function Shell({ title, sub, children, rightEl }: { title:string;sub?:string;children:React.ReactNode;rightEl?:React.ReactNode }) {
-  const { goBack } = useNav()
+  const { goBack, canGoBack, navigate } = useNav()
   return (
     <div className="flex flex-col flex-1 bg-[#F4F6FF] overflow-hidden">
       <StatusBar/>
       <div className="flex items-center justify-between px-4 pt-1 pb-3 shrink-0">
         <div className="flex items-center gap-3">
-          <button onClick={goBack} className="w-10 h-10 bg-white rounded-xl shadow-sm flex items-center justify-center"><ArrowLeft size={20} className="text-gray-600"/></button>
+          <button onClick={canGoBack ? goBack : () => navigate('home')} aria-label="Back"
+            className="w-10 h-10 bg-white rounded-xl shadow-sm flex items-center justify-center"><ArrowLeft size={20} className="text-gray-600" aria-hidden="true"/></button>
           <div><p className="text-[18px] font-bold text-gray-900">{title}</p>{sub&&<p className="text-[11px] text-gray-400">{sub}</p>}</div>
         </div>
         {rightEl}
@@ -21,324 +30,220 @@ function Shell({ title, sub, children, rightEl }: { title:string;sub?:string;chi
   )
 }
 
-/* ── Notifications ── */
+const currency = new Intl.NumberFormat('en-QA', { style: 'currency', currency: 'QAR' })
+
+function textField(row: Record<string, unknown>, ...keys: string[]) {
+  for (const key of keys) {
+    const value = row[key]
+    if (typeof value === 'string' && value.trim()) return value.trim()
+    if (typeof value === 'number' && Number.isFinite(value)) return String(value)
+  }
+  return ''
+}
+
+function PreviewState({ text, action, onAction }: { text: string; action?: string; onAction?: () => void }) {
+  return <div className="rounded-2xl bg-white p-6 text-center shadow-sm" role="status">
+    <p className="text-sm font-semibold text-slate-600">{text}</p>
+    {action && onAction && <button type="button" onClick={onAction}
+      className="mt-4 rounded-xl bg-brand-500 px-4 py-2.5 text-sm font-bold text-white">{action}</button>}
+  </div>
+}
+
 function NotificationsPage() {
-  const NOTIFS = [
-    {icon:'QR',color:'bg-green-100', title:'Wallet Top Up',             body:'250.00 QR was added to your Helpy Wallet using your credit card.',time:'9:20 AM',read:false},
-    {icon:'QR',color:'bg-sky-100',   title:'Withdrawal Processed',      body:'300.00 QR withdrawal request was processed to your debit card.',time:'Yesterday',read:true},
-    {icon:'📅',color:'bg-blue-100', title:'Booking Confirmed',        body:'Scrubs Cleaning confirmed your May 30 booking at 12:00 PM.',time:'10:30 AM',read:false},
-    {icon:'💬',color:'bg-purple-100',title:'New Message',              body:'Scrubs Cleaning: "Hi! We\'re on our way to your location."',time:'9:45 AM', read:false},
-    {icon:'💰',color:'bg-green-100', title:'Payment Processed',         body:'Payment of 160.00 QR confirmed for General Cleaning.',  time:'Yesterday',read:true},
-    {icon:'⭐',color:'bg-amber-100', title:'Leave a Review',            body:'How was your Deep Cleaning with Happy Home Services?',   time:'May 28',   read:true},
-    {icon:'🎁',color:'bg-pink-100',  title:'Special Offer',             body:'Get 20% OFF your next booking this weekend only!',       time:'May 25',   read:true},
-    {icon:'🔔',color:'bg-blue-100',  title:'Booking Reminder',          body:'Reminder: Scrubs Cleaning tomorrow at 12:00 PM.',        time:'May 29',   read:true},
-  ]
-  const [list, setList] = useState(NOTIFS)
-  return (
-    <Shell title="Notifications" sub={`${list.filter(n=>!n.read).length} unread`} rightEl={<button onClick={()=>setList(l=>l.map(n=>({...n,read:true})))} className="text-brand-500 text-[12px] font-semibold">Mark all read</button>}>
-      <div className="bg-white rounded-2xl shadow-sm overflow-hidden divide-y divide-gray-50">
-        {list.map((n,i)=>(
-          <button key={i} onClick={()=>setList(l=>l.map((x,j)=>j===i?{...x,read:true}:x))} className={`w-full flex items-start gap-3 p-4 text-left ${!n.read?'bg-blue-50/30':''}`}>
-            <div className={`w-10 h-10 rounded-xl ${n.color} flex items-center justify-center shrink-0 text-lg`}>{n.icon}</div>
-            <div className="flex-1">
-              <div className="flex items-start justify-between gap-2">
-                <p className={`text-[13px] ${n.read?'font-semibold text-gray-700':'font-bold text-gray-900'}`}>{n.title}</p>
-                <span className="text-[10px] text-gray-400 shrink-0">{n.time}</span>
+  const { navigate, isLoggedIn } = useNav()
+  const { notifications, notificationsLoading, notificationsError, markNotificationsRead, refreshNotifications } = useHelpyData()
+  const [marking, setMarking] = useState(false)
+  const [couldNotMark, setCouldNotMark] = useState(false)
+  const unread = notifications.filter(isUnreadHelpyNotification).length
+
+  async function markRead(id?: string) {
+    if (marking) return
+    setMarking(true)
+    setCouldNotMark(false)
+    try {
+      await markNotificationsRead(id)
+    } catch {
+      setCouldNotMark(true)
+    } finally {
+      setMarking(false)
+    }
+  }
+
+  return <Shell title="Notifications" sub={isLoggedIn && unread ? `${unread} unread` : undefined}
+    rightEl={isLoggedIn && unread > 0 && <button type="button" disabled={marking} onClick={() => void markRead()}
+      className="text-brand-500 text-xs font-bold disabled:opacity-50">Mark all read</button>}>
+    {!isLoggedIn ? <PreviewState text="Sign in to view your notifications." action="Sign in"
+      onAction={() => navigate('login', { returnTo: { screen: 'notifications' } })} /> : <>
+      {notificationsError && <PreviewState text="Notifications couldn’t load." action="Try again" onAction={() => void refreshNotifications()} />}
+      {couldNotMark && <p role="alert" className="text-sm font-semibold text-rose-700">The read status couldn’t be updated.</p>}
+      {notifications.length ? <ul className="divide-y divide-gray-100 overflow-hidden rounded-2xl bg-white shadow-sm">
+        {notifications.map((row, index) => {
+          const id = helpyNotificationId(row)
+          const title = textField(row, 'title', 'notification_title', 'subject') || 'Helpy update'
+          const body = textField(row, 'message', 'body', 'description', 'notification_message')
+          const time = textField(row, 'created_at_formatted', 'time_ago', 'created_at', 'date')
+          const unread = isUnreadHelpyNotification(row)
+          return <li key={id || index} className={unread ? 'bg-blue-50/30' : ''}>
+            <article className="flex items-start gap-3 p-4">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-blue-50 text-brand-500"><Bell size={17} aria-hidden="true" /></span>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-bold text-gray-900"><bdi>{title}</bdi></p>
+                {body && <p className="mt-0.5 text-xs leading-relaxed text-slate-600"><bdi>{body}</bdi></p>}
+                {time && <p className="mt-2 text-[11px] text-slate-500"><bdi>{time}</bdi></p>}
+                {unread && id && <button type="button" disabled={marking} onClick={() => void markRead(id)}
+                  className="mt-2 text-xs font-bold text-brand-500 disabled:opacity-50">Mark as read</button>}
               </div>
-              <p className="text-[11px] text-gray-500 mt-0.5 leading-snug">{n.body}</p>
-            </div>
-            {!n.read&&<span className="w-2 h-2 rounded-full bg-brand-500 shrink-0 mt-2"/>}
-          </button>
-        ))}
-      </div>
-    </Shell>
-  )
+            </article>
+          </li>
+        })}
+      </ul> : !notificationsError && <PreviewState text={notificationsLoading ? 'Loading notifications…' : 'No notifications yet.'} />}
+    </>}
+  </Shell>
 }
 
-/* ── Order Detail ── */
 function OrderDetailPage() {
-  const { params, navigate } = useNav()
-  const o = params || { provider:'Scrubs Cleaning', service:'General Cleaning', date:'May 30, 2024', time:'12:00 PM', price:'160.00', status:'Confirmed', providerBg:'bg-red-500', providerEmoji:'🧹', location:'The Pearl-Qatar' }
-  const SC: Record<string,string> = { Confirmed:'bg-green-100 text-green-600', 'In Progress':'bg-amber-100 text-amber-600', Completed:'bg-blue-100 text-blue-600' }
-  return (
-    <Shell title="Order Details">
-      <div className="bg-white rounded-2xl shadow-sm p-5">
-        <div className="flex items-center gap-3 mb-4">
-          <div className={`w-14 h-14 rounded-full ${o.providerBg} flex items-center justify-center text-white text-2xl shadow-sm`}>{o.providerEmoji}</div>
-          <div className="flex-1">
-            <p className="text-[16px] font-bold text-gray-900">{o.provider}</p>
-            <p className="text-[13px] text-brand-500 font-semibold">{o.service}</p>
-          </div>
-          <span className={`text-[11px] font-semibold px-3 py-1 rounded-full ${SC[o.status]||'bg-gray-100 text-gray-600'}`}>{o.status}</span>
-        </div>
-        <div className="space-y-3 pt-3 border-t border-gray-50">
-          {[{icon:CalendarDays,label:'Date & Time',val:`${o.date} • ${o.time}`},{icon:MapPin,label:'Location',val:o.location}].map(({icon:I,label,val})=>(
-            <div key={label} className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-blue-50 flex items-center justify-center"><I size={15} className="text-brand-500"/></div>
-              <div><p className="text-[10px] text-gray-400">{label}</p><p className="text-[13px] font-semibold text-gray-800">{val}</p></div>
+  const { params, navigate, isLoggedIn } = useNav()
+  const { bookings, accountLoading, bookingError, refreshAccount } = useHelpyData()
+  const id = String(params?.id ?? params?.booking?.id ?? '')
+  const booking = isLoggedIn && id ? bookings.find(item => item.id === id) : undefined
+  const date = booking && [booking.date, booking.time !== booking.date && booking.time].filter(Boolean).join(' · ')
+  const hasTotal = booking && (booking.price > 0 || /^0+(?:\.0+)?$/.test(textField(booking.raw, 'final_price', 'total_amount', 'payable_amount', 'total_price')))
+
+  return <Shell title="Order Details">
+    {!id ? <PreviewState text="Choose a booking to see its details." action="My bookings" onAction={() => navigate('orders')} />
+      : !isLoggedIn ? <PreviewState text="Sign in to see this booking." action="Sign in"
+        onAction={() => navigate('login', { returnTo: { screen: 'order-detail', params: { id } } })} />
+      : !booking ? <PreviewState text={accountLoading ? 'Loading booking…' : bookingError ? 'The booking couldn’t load.' : 'This booking is unavailable.'}
+        action={accountLoading ? undefined : bookingError ? 'Try again' : 'My bookings'}
+        onAction={() => bookingError ? void refreshAccount() : navigate('orders')} /> : <>
+        <article className="space-y-3 rounded-2xl bg-white p-5 shadow-sm">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-brand-500"><bdi>{booking.reference}</bdi></p>
+              <h2 className="mt-1 text-base font-bold text-gray-900"><bdi>{booking.service}</bdi></h2>
+              <p className="text-sm text-gray-600"><bdi>{booking.provider}</bdi></p>
             </div>
-          ))}
-        </div>
-      </div>
-      <div className="bg-white rounded-2xl shadow-sm p-5">
-        <p className="text-[14px] font-bold text-gray-800 mb-3">Payment Summary</p>
-        <div className="space-y-2">
-          <div className="flex justify-between"><span className="text-[13px] text-gray-500">Service fee</span><span className="text-[13px] font-semibold">{o.price} QR</span></div>
-          <div className="flex justify-between"><span className="text-[13px] text-gray-500">Platform fee</span><span className="text-[13px] font-semibold text-green-500">FREE</span></div>
-          <div className="h-px bg-gray-100 my-1"/>
-          <div className="flex justify-between"><span className="text-[14px] font-bold text-gray-900">Total</span><span className="text-[14px] font-bold text-brand-500">{o.price} QR</span></div>
-        </div>
-      </div>
-      {o.status !== 'Completed' && (
-        <button onClick={()=>navigate('chat-thread',{name:o.provider,providerBg:o.providerBg,providerEmoji:o.providerEmoji,id:o.id})}
-          className="w-full py-4 rounded-2xl bg-brand-500 text-white text-[14px] font-bold flex items-center justify-center gap-2">
-          <MessageCircle size={18}/> Chat with Provider
-        </button>
-      )}
-      {o.status === 'Completed' && (
-        <button className="w-full py-4 rounded-2xl bg-amber-500 text-white text-[14px] font-bold flex items-center justify-center gap-2">
-          <Star size={18}/> Leave a Review
-        </button>
-      )}
-    </Shell>
-  )
+            <span className="rounded-full bg-blue-50 px-2.5 py-1 text-center text-[11px] font-bold text-brand-500"><bdi>{booking.status}</bdi></span>
+          </div>
+          {date && <p className="flex items-center gap-2 text-sm text-slate-600"><CalendarDays size={16} aria-hidden="true" /><bdi>{date}</bdi></p>}
+          {(booking.address || booking.branchName) && <p className="flex items-center gap-2 text-sm text-slate-600">
+            <MapPin size={16} aria-hidden="true" /><bdi>{[booking.branchName, booking.address].filter(Boolean).join(' · ')}</bdi>
+          </p>}
+          {hasTotal && <p className="flex flex-wrap items-baseline justify-between gap-2 border-t border-gray-100 pt-3 text-sm font-bold text-slate-700">
+            <span>{booking.state === 'requested' || booking.state === 'awaiting-payment' ? 'Quoted total' : 'Booking total'}</span>
+            <bdi>{currency.format(booking.price)}</bdi>
+          </p>}
+        </article>
+      </>}
+  </Shell>
 }
 
-/* ── Wallet ── */
 function WalletPage() {
-  const [flow, setFlow] = useState<'home'|'topup'|'withdraw'|'done'>('home')
-  const [method, setMethod] = useState<'Credit Card'|'Debit Card'>('Credit Card')
-  const [lastAction, setLastAction] = useState<'Top-up completed'|'Withdraw processed'>('Top-up completed')
-  const TX = [
-    {type:'credit',label:'General Cleaning Refund',   date:'May 30',amount:'+20.00'},
-    {type:'debit', label:'Payment - Scrubs Cleaning', date:'May 30',amount:'-160.00'},
-    {type:'credit',label:'Referral Bonus',             date:'May 25',amount:'+15.00'},
-    {type:'debit', label:'Payment - Happy Home',       date:'May 20',amount:'-220.00'},
-    {type:'credit',label:'Top Up',                    date:'May 18',amount:'+200.00'},
-  ]
+  const { navigate, isLoggedIn } = useNav()
+  const { profile, walletHistory, walletHistoryError, accountLoading, refreshAccount } = useHelpyData()
+  const transactions = walletHistory.flatMap(value => {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return []
+    const row = value as Record<string, unknown>
+    const id = textField(row, 'id', 'wallet_history_id', 'transaction_id')
+    const type = textField(row, 'type').toLowerCase()
+    const amountText = textField(row, 'amount', 'wallet_amount', 'transaction_amount')
+    const amount = amountText ? Number(amountText) : NaN
+    if (!id || !Number.isFinite(amount) || (type !== 'credit' && type !== 'debit')) return []
+    const title = textField(row, 'description', 'title', 'remarks') || (type === 'credit' ? 'Wallet credit' : 'Wallet debit')
+    const date = textField(row, 'formatted_created_at', 'created_at_formatted', 'created_at', 'date')
+    return [{ id, type, amount: Math.abs(amount), title, date }]
+  })
+  const balance = profile?.wallet
 
-  if (flow === 'done') {
-    return (
-      <Shell title="My Wallet" sub={lastAction}>
-        <div className="flex flex-col items-center justify-center py-16 text-center gap-4">
-          <div className="w-20 h-20 rounded-full bg-green-100 flex items-center justify-center">
-            <CheckCircle2 size={42} className="text-green-500"/>
-          </div>
-          <div>
-            <p className="text-[22px] font-black text-gray-900">{lastAction}</p>
-            <p className="mt-2 text-[13px] leading-5 text-gray-500">Your {method.toLowerCase()} request was processed successfully.</p>
-          </div>
-          <button onClick={()=>setFlow('home')} className="w-full h-13 py-4 rounded-2xl bg-brand-500 text-white text-[14px] font-black">Back to Wallet</button>
-        </div>
-      </Shell>
-    )
-  }
-
-  if (flow === 'topup' || flow === 'withdraw') {
-    const isTopUp = flow === 'topup'
-    return (
-      <Shell title={isTopUp ? 'Top Up Wallet' : 'Withdraw Funds'} sub="Choose a payment method">
-        <div className="rounded-3xl p-5 text-white" style={{background:'linear-gradient(135deg,#1D4ED8,#2563EB,#3B82F6)'}}>
-          <p className="text-white/70 text-[13px]">{isTopUp ? 'Amount to add' : 'Amount to withdraw'}</p>
-          <p className="text-[34px] font-black mt-1">{isTopUp ? '250.00' : '300.00'} QR</p>
-        </div>
-        <div className="bg-white rounded-2xl shadow-sm p-4 space-y-3">
-          <p className="text-[14px] font-black text-gray-900">Payment Method</p>
-          {(['Credit Card','Debit Card'] as const).map(m=>(
-            <button key={m} onClick={()=>setMethod(m)} className={`w-full flex items-center gap-3 p-4 rounded-2xl border text-left ${method===m?'border-brand-500 bg-blue-50':'border-gray-100 bg-white'}`}>
-              <div className="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center"><CreditCard size={18} className="text-brand-500"/></div>
-              <div className="flex-1"><p className="text-[14px] font-bold text-gray-900">{m}</p><p className="text-[11px] text-gray-500">Ending in {m==='Credit Card'?'4242':'2201'}</p></div>
-              {method===m&&<CheckCircle2 size={19} className="text-brand-500"/>}
-            </button>
-          ))}
-        </div>
-        <button
-          onClick={()=>{setLastAction(isTopUp ? 'Top-up completed' : 'Withdraw processed'); setFlow('done')}}
-          className="w-full py-4 rounded-2xl bg-brand-500 text-white text-[14px] font-black shadow-lg shadow-blue-200"
-        >
-          {isTopUp ? 'Confirm Top Up' : 'Process Withdrawal'}
-        </button>
-      </Shell>
-    )
-  }
-
-  return (
-    <Shell title="My Wallet" sub="Balance & payment history">
-      <div className="rounded-3xl p-6 text-white" style={{background:'linear-gradient(135deg,#1D4ED8,#2563EB,#3B82F6)'}}>
-        <p className="text-white/70 text-[13px]">Available Balance</p>
-        <p className="text-[36px] font-black mt-1">855.00 QR</p>
-        <div className="flex gap-3 mt-4">
-          <button onClick={()=>setFlow('topup')} className="flex-1 bg-white/20 rounded-xl py-2.5 text-[13px] font-bold">Top Up</button>
-          <button onClick={()=>setFlow('withdraw')} className="flex-1 bg-white rounded-xl py-2.5 text-[13px] font-bold text-brand-500">Withdraw</button>
-        </div>
-      </div>
-      <div>
-        <p className="text-[15px] font-bold text-gray-900 mb-3">Recent Transactions</p>
-        <div className="bg-white rounded-2xl shadow-sm overflow-hidden divide-y divide-gray-50">
-          {TX.map((t,i)=>(
-            <div key={i} className="flex items-center gap-3 p-4">
-              <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${t.type==='credit'?'bg-green-50':'bg-red-50'}`}>
-                <span className={`text-lg font-bold ${t.type==='credit'?'text-green-500':'text-red-400'}`}>{t.type==='credit'?'↑':'↓'}</span>
-              </div>
-              <div className="flex-1"><p className="text-[13px] font-bold text-gray-900">{t.label}</p><p className="text-[11px] text-gray-400">{t.date}</p></div>
-              <p className={`text-[14px] font-bold ${t.type==='credit'?'text-green-500':'text-red-400'}`}>{t.amount} QR</p>
+  return <Shell title="My Wallet" sub="Balance and payment history"
+    rightEl={isLoggedIn && <button type="button" disabled={accountLoading} onClick={() => void refreshAccount()}
+      className="text-brand-500 text-xs font-bold disabled:opacity-50">Refresh</button>}>
+    {!isLoggedIn ? <PreviewState text="Sign in to view your wallet." action="Sign in"
+      onAction={() => navigate('login', { returnTo: { screen: 'wallet' } })} /> : <>
+      <section className="rounded-3xl bg-gradient-to-br from-blue-700 via-brand-500 to-sky-500 p-6 text-white">
+        <h2 className="text-sm font-bold text-blue-50">Available balance</h2>
+        <p className="mt-1 text-3xl font-black">{balance != null ? currency.format(balance) : accountLoading ? '—' : 'Unavailable'}</p>
+      </section>
+      <section aria-label="Wallet activity">
+        <h2 className="mb-3 text-sm font-bold text-gray-900">Wallet activity</h2>
+        {walletHistoryError && <PreviewState text="Wallet activity couldn’t load." action="Try again" onAction={() => void refreshAccount()} />}
+        {transactions.length ? <ul className="mt-3 divide-y divide-gray-100 overflow-hidden rounded-2xl bg-white shadow-sm">
+          {transactions.map(({ id, type, amount, title, date }) => <li key={id} className="flex items-center gap-3 p-4">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-blue-50 text-brand-500"><Wallet size={17} aria-hidden="true" /></span>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-bold text-gray-900"><bdi>{title}</bdi></p>
+              {date && <p className="text-[11px] text-slate-500"><bdi>{date}</bdi></p>}
             </div>
-          ))}
-        </div>
-      </div>
-    </Shell>
-  )
+            <bdi className="text-end text-sm font-bold text-gray-900">{type === 'credit' ? '+' : '−'} {currency.format(amount)}</bdi>
+          </li>)}
+        </ul> : !walletHistoryError && <PreviewState text={accountLoading ? 'Loading wallet activity…' : 'No wallet activity yet.'} />}
+      </section>
+    </>}
+  </Shell>
 }
 
-/* ── Favorites ── */
 function FavoritesPage() {
   const { navigate } = useNav()
-  const [favs, setFavs] = useState([
-    {id:'scrubs',name:'Scrubs Cleaning',  tag:'Home Services',rating:'4.8',from:'160.00',emoji:'🧹',bg:'bg-red-500',  service:{name:'General Cleaning',provider:'Scrubs Cleaning',price:'160.00',providerBg:'bg-red-500',providerEmoji:'🧹'}},
-    {id:'glow',  name:'Glow Salon & Spa', tag:'Salon & Spa',  rating:'4.9',from:'80.00', emoji:'💆',bg:'bg-pink-500', service:{name:'Luxury Spa Package',provider:'Glow Salon & Spa',price:'120.00',providerBg:'bg-pink-500',providerEmoji:'💅'}},
-    {id:'spark', name:'Sparkle Auto Wash',tag:'Car Services', rating:'4.7',from:'45.00', emoji:'🚗',bg:'bg-blue-500', service:{name:'Premium Car Wash',provider:'Sparkle Auto Wash',price:'45.00',providerBg:'bg-blue-500',providerEmoji:'🚗'}},
-  ])
-  return (
-    <Shell title="My Favorites" sub={`${favs.length} saved services`}>
-      {favs.length === 0 && <div className="flex flex-col items-center py-16 gap-3"><span className="text-5xl">💔</span><p className="text-[14px] font-semibold text-gray-400">No favorites yet</p></div>}
-      {favs.map(f=>(
-        <button key={f.id} onClick={()=>navigate('service-detail',f.service)} className="w-full bg-white rounded-2xl shadow-sm p-4 flex items-center gap-4 text-left active:scale-[0.99] transition-transform">
-          <div className={`w-14 h-14 rounded-2xl ${f.bg} flex items-center justify-center text-white text-2xl shrink-0`}>{f.emoji}</div>
-          <div className="flex-1">
-            <p className="text-[14px] font-bold text-gray-900">{f.name}</p>
-            <span className="text-[11px] font-semibold text-brand-500 bg-blue-50 px-2 py-0.5 rounded-full">{f.tag}</span>
-            <div className="flex items-center gap-2 mt-1">
-              <div className="flex items-center gap-1"><Star size={12} className="text-amber-400 fill-amber-400"/><span className="text-[12px] font-semibold text-gray-700">{f.rating}</span></div>
-              <span className="text-[12px] font-bold text-brand-500">from {f.from} QR</span>
-            </div>
-          </div>
-          <button onClick={e=>{e.stopPropagation();setFavs(p=>p.filter(x=>x.id!==f.id))}} className="w-9 h-9 rounded-xl bg-red-50 flex items-center justify-center">
-            <Heart size={16} className="text-red-400 fill-red-400"/>
-          </button>
-        </button>
-      ))}
-    </Shell>
-  )
+  const { account, saved } = useDesktopSaved()
+  const services = new Map(account.services.map(service => [service.serviceVendorMapId, service]))
+  return <Shell title="My Favorites">
+    {!account.signedIn ? <PreviewState text="Sign in to see your favorites." action="Sign in" onAction={() => navigate('login')} /> : <>
+      {account.failed && <PreviewState text="Favorites couldn’t load." action="Try again" onAction={account.refresh} />}
+      {saved.services.length ? <ul className="space-y-3">{saved.services.map(id => {
+        const service = services.get(id)
+        return <li key={id} className="flex items-center gap-3 rounded-2xl bg-white p-4 shadow-sm">
+          <span className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-xl bg-blue-50 text-brand-500">
+            {service?.image ? <img src={service.image} alt="" className="h-full w-full object-contain" /> : <Heart size={17} aria-hidden="true" />}
+          </span>
+          {service ? <a href={'/?app-preview=1&serviceVendorMapId=' + id + '#service-detail'} className="min-w-0 flex-1"
+            onClick={event => {
+              if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+              event.preventDefault()
+              navigate('service-detail', mobileServiceParams(service))
+            }}>
+            <span className="block text-sm font-bold text-gray-900"><bdi>{service.name}</bdi></span>
+            <span className="block text-xs text-slate-600"><bdi>{service.provider}</bdi></span>
+          </a> : <span className="flex-1 text-sm font-bold text-slate-600">Unavailable service</span>}
+          <SaveButton kind="services" id={id} name={service?.name || 'Unavailable service'} vendorId={service?.vendorId} />
+        </li>
+      })}</ul> : !account.failed && <PreviewState text={account.loading ? 'Loading favorites…' : 'No favorites yet.'}
+        action={account.loading ? undefined : 'Browse services'} onAction={() => navigate('all-services')} />}
+    </>}
+  </Shell>
 }
 
-/* ── Addresses ── */
 function AddressesPage() {
-  const [addrs] = useState([
-    {label:'Home',    addr:'Viva Bahriya 10, The Pearl-Qatar', icon:'🏠', primary:true},
-    {label:'Work',    addr:'West Bay Tower, Floor 12, Doha',    icon:'🏢', primary:false},
-    {label:'Parents', addr:'Al Sadd Street, Villa 5, Doha',    icon:'🏡', primary:false},
-  ])
-  return (
-    <Shell title="Manage Addresses" sub="Your saved delivery locations">
-      <div className="bg-white rounded-2xl shadow-sm overflow-hidden divide-y divide-gray-50">
-        {addrs.map((a,i)=>(
-          <div key={i} className="flex items-start gap-3 p-4">
-            <div className="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center shrink-0 text-xl">{a.icon}</div>
-            <div className="flex-1">
-              <div className="flex items-center gap-2"><p className="text-[13px] font-bold text-gray-900">{a.label}</p>{a.primary&&<span className="text-[10px] font-bold text-brand-500 bg-blue-50 px-2 py-0.5 rounded-full">Primary</span>}</div>
-              <p className="text-[11px] text-gray-500 mt-0.5">{a.addr}</p>
-            </div>
-            <ChevronRight size={15} className="text-gray-300 shrink-0 mt-1"/>
+  const { navigate, isLoggedIn } = useNav()
+  const { addresses, addressError, accountLoading, refreshAccount } = useHelpyData()
+  return <Shell title="Saved addresses">
+    {!isLoggedIn ? <PreviewState text="Sign in to view your saved addresses." action="Sign in"
+      onAction={() => navigate('login', { returnTo: { screen: 'addresses' } })} /> : <>
+      {addressError && <PreviewState text={addressError} action="Try again" onAction={() => void refreshAccount()} />}
+      {addresses.length ? <ul className="divide-y divide-gray-100 rounded-2xl bg-white shadow-sm">
+        {addresses.map(address => <li key={address.id} className="flex items-start gap-3 p-4">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-blue-50 text-brand-500"><MapPin size={17} aria-hidden="true" /></span>
+          <div className="min-w-0">
+            <p className="text-sm font-bold text-gray-900"><bdi>{address.title}</bdi></p>
+            <p className="text-xs text-slate-600"><bdi>{address.address}</bdi></p>
           </div>
-        ))}
-      </div>
-      <button className="w-full py-4 rounded-2xl border-2 border-dashed border-brand-500 text-brand-500 text-[14px] font-bold">+ Add New Address</button>
-    </Shell>
-  )
+        </li>)}
+      </ul> : !addressError && <PreviewState text={accountLoading ? 'Loading saved addresses…' : 'No saved addresses yet.'} />}
+    </>}
+  </Shell>
 }
 
-/* ── Contact Us ── */
-function ContactPage() {
-  const { params } = useNav()
-  const isProviderInquiry = params?.topic === 'provider'
-  const [msg, setMsg] = useState(isProviderInquiry ? 'Hi Helpy, I would like to learn more about becoming a service provider.' : '')
-  const [sent, setSent] = useState(false)
-  return (
-    <Shell title={isProviderInquiry ? 'Partner with Helpy' : 'Contact Us'} sub={isProviderInquiry ? 'Start your provider journey' : "We're here to help"}>
-      {isProviderInquiry && (
-        <div className="rounded-2xl border border-blue-100 bg-blue-50 p-4">
-          <p className="text-[14px] font-black text-[#10152f]">Bring your services to more customers</p>
-          <p className="mt-1 text-[12px] leading-5 font-semibold text-[#65708a]">Send us a message and our partnerships team will guide you through the next steps.</p>
-        </div>
-      )}
-      <div className="grid grid-cols-2 gap-3">
-        {[{icon:Phone,label:'Call Us',sub:'+974 5205 5553',color:'bg-green-50 text-green-500'},{icon:Mail,label:'Email Us',sub:'helpyapp.tech@gmail.com',color:'bg-blue-50 text-blue-500'}].map(({icon:I,label,sub,color})=>(
-          <button key={label} className={`flex flex-col items-center gap-2 bg-white rounded-2xl p-4 shadow-sm`}>
-            <div className={`w-10 h-10 rounded-xl ${color.split(' ')[0]} flex items-center justify-center`}><I size={18} className={color.split(' ')[1]}/></div>
-            <p className="text-[13px] font-bold text-gray-900">{label}</p>
-            <p className="break-all text-center text-[11px] leading-4 text-gray-500 max-[360px]:text-[10px]">{sub}</p>
-          </button>
-        ))}
-      </div>
-      {sent ? (
-        <div className="bg-green-50 rounded-2xl p-6 flex flex-col items-center gap-3">
-          <CheckCircle2 size={40} className="text-green-500"/><p className="text-[15px] font-bold text-green-700">Message Sent!</p>
-          <p className="text-[12px] text-green-600 text-center">We'll respond within 24 hours.</p>
-        </div>
-      ) : (
-        <div className="bg-white rounded-2xl shadow-sm p-5 space-y-3">
-          <p className="text-[14px] font-bold text-gray-800">Send a Message</p>
-          <textarea value={msg} onChange={e=>setMsg(e.target.value)} rows={4} placeholder="Describe your issue or question..." className="w-full bg-gray-50 rounded-xl px-4 py-3 text-[13px] outline-none placeholder:text-gray-400 resize-none"/>
-          <button onClick={()=>setSent(true)} className="w-full py-3.5 rounded-xl bg-brand-500 text-white text-[14px] font-bold flex items-center justify-center gap-2">
-            <Send size={16}/> Send Message
-          </button>
-        </div>
-      )}
-      <div className="bg-blue-50 rounded-2xl p-4">
-        <p className="text-[13px] font-bold text-gray-800 mb-1">📞 Support Hours</p>
-        <p className="text-[12px] text-gray-600">Sunday – Thursday: 10:00 AM – 4:00 PM</p>
-        <p className="text-[12px] text-gray-600">Friday &amp; Saturday: Closed</p>
-      </div>
-    </Shell>
-  )
-}
-
-/* ── Terms ── */
-function TermsPage() {
-  return (
-    <Shell title="Terms of Service" sub="Last updated May 2024">
-      {[
-        {title:'1. Acceptance of Terms',body:'By using Helpy, you agree to these Terms of Service. Please read them carefully before using our platform.'},
-        {title:'2. Service Description',body:'Helpy is a marketplace connecting customers with local service providers including cleaning, maintenance, beauty, and more across Qatar.'},
-        {title:'3. User Responsibilities',body:'Users must provide accurate information, treat service providers respectfully, and pay for services as agreed. Any abuse of the platform will result in account suspension.'},
-        {title:'4. Payments & Refunds',body:'All payments are processed securely. Refunds are available within 24 hours of booking cancellation, subject to provider\'s cancellation policy.'},
-        {title:'5. Privacy',body:'We protect your personal data as outlined in our Privacy Policy. We never sell your data to third parties.'},
-        {title:'6. Liability',body:'Helpy acts as an intermediary. While we vet all service providers, we cannot be held liable for service quality issues. All disputes are resolved per our dispute resolution process.'},
-      ].map(s=>(
-        <div key={s.title} className="bg-white rounded-2xl shadow-sm p-4">
-          <p className="text-[13px] font-bold text-gray-900 mb-1.5">{s.title}</p>
-          <p className="text-[12px] text-gray-600 leading-relaxed">{s.body}</p>
-        </div>
-      ))}
-    </Shell>
-  )
-}
-
-/* ── Privacy ── */
-function PrivacyPage() {
-  const { navigate } = useNav()
-  return (
-    <Shell title="Privacy Policy" sub="How we protect your data">
-      {[
-        {title:'Data We Collect',body:'We collect your name, email, phone number, location, and booking history to provide our services effectively.'},
-        {title:'How We Use Your Data',body:'Your data is used to facilitate bookings, improve our services, send relevant notifications, and ensure platform safety.'},
-        {title:'Data Sharing',body:'We share only necessary information with service providers to fulfill your bookings. We never sell your personal data to advertisers.'},
-        {title:'Your Rights',body:'You have the right to access, correct, or delete your personal data at any time by contacting support@helpy.qa.'},
-        {title:'Cookies',body:'We use cookies to improve your app experience and analyze usage patterns. You can manage cookie preferences in your device settings.'},
-        {title:'Security',body:'We use industry-standard encryption to protect your data. All payment information is processed securely and never stored on our servers.'},
-      ].map(s=>(
-        <div key={s.title} className="bg-white rounded-2xl shadow-sm p-4">
-          <p className="text-[13px] font-bold text-gray-900 mb-1.5">{s.title}</p>
-          <p className="text-[12px] text-gray-600 leading-relaxed">{s.body}</p>
-        </div>
-      ))}
-      <div className="rounded-2xl border border-blue-100 bg-white p-4 shadow-sm">
-        <p className="text-[13px] font-bold text-gray-900">Delete your account</p>
-        <p className="mt-1 text-[12px] leading-relaxed text-gray-600">Submit a permanent deletion request. Confirmed requests are completed within 30 days.</p>
-        <button onClick={() => navigate('delete-account')} className="mt-3 w-full rounded-xl bg-[#0967ff] px-4 py-3 text-[13px] font-black text-white">Request account deletion</button>
-      </div>
-    </Shell>
-  )
+function PhoneHelp({ policy }: { policy?: 'terms' | 'privacy' }) {
+  const { params, goBack, canGoBack, navigate } = useNav()
+  const locale = useCustomerLanguage()
+  const reference = typeof params?.reference === 'string' ? params.reference : undefined
+  const topic = params?.topic === 'provider' ? 'provider' : undefined
+  return <main lang={locale} dir={customerDirection(locale)} className="min-h-0 flex-1 space-y-4 overflow-y-auto bg-[#f4f7ff] px-4 pb-28 pt-3">
+    <button type="button" onClick={canGoBack ? goBack : () => navigate('home')} aria-label={customerText(locale, 'Back')}
+      className="grid h-11 w-11 place-items-center rounded-xl bg-white text-gray-600 shadow-sm">
+      <ArrowLeft size={20} className="rtl:rotate-180" aria-hidden="true" />
+    </button>
+    <DesktopHelp key={policy ?? topic ?? reference} policy={policy} reference={reference} topic={topic} />
+  </main>
 }
 
 /* ── Router: render the right page based on screen name ── */
@@ -347,11 +252,11 @@ export default function HelperPages({ screen }: { screen: string }) {
     case 'notifications':  return <NotificationsPage/>
     case 'order-detail':   return <OrderDetailPage/>
     case 'wallet':         return <WalletPage/>
-    case 'favorites':      return <FavoritesPage/>
+    case 'favorites':      return <DesktopSavedProvider><FavoritesPage/></DesktopSavedProvider>
     case 'addresses':      return <AddressesPage/>
-    case 'contact-us':     return <ContactPage/>
-    case 'terms':          return <TermsPage/>
-    case 'privacy':        return <PrivacyPage/>
-    default:               return <NotificationsPage/>
+    case 'contact-us':     return <PhoneHelp/>
+    case 'terms':          return <PhoneHelp policy="terms"/>
+    case 'privacy':        return <PhoneHelp policy="privacy"/>
+    default:               return <Shell title="Helpy"><PreviewState text="This page is unavailable in the website preview." /></Shell>
   }
 }

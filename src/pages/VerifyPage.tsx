@@ -24,7 +24,7 @@ export default function VerifyPage() {
       const verified = signingUp
         ? await completeRegistration({ name: params?.fullName || '', email, phoneNumber: params?.phoneNumber || '', code })
         : await verifyLoginOtp(email, code)
-      if (verified) login()
+      if (verified) login(params?.returnTo)
       else setError('That verification code is not valid.')
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Unable to verify the code.')

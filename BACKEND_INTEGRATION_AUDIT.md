@@ -14,7 +14,7 @@ The authoritative contract is the supplied Laravel checkout at `/Users/mo/Downlo
 - Service results expose `review_count`, and grouped totals count the grouped result.
 - Web/mobile chat exchange the custom token already returned by login and refresh Firebase sessions. A public Firebase client API key is still required at build time.
 - Mobile now has live bookings/details, notifications, profile, saved locations, global search, availability, and preflight review.
-- `/add-booking` and payment writes remain disabled until a sandbox payment path is approved. Favourites remain local-only by product decision.
+- `/add-booking` and payment writes remain disabled until a sandbox payment path is approved. The app-to-website migration explicitly schedules authenticated service favourites against the reviewed Laravel contract. Provider saves and existing guest saves stay on the browser.
 
 The website now has an opt-in typed client in `src/api/helpy.ts`. The mobile and desktop sign-in screens use the verified email OTP contract when the API flag is enabled, retain session authentication across refreshes, and fall back to the existing demo flow when disabled. Enable it with the values shown in `.env.example`.
 
@@ -56,7 +56,7 @@ No captured bearer token, Firebase token, private key, OTP, or user record is st
 | Booking lists | `GET /booking-list?status=0|1|2` | active/completed booking arrays |
 | Wallet history | `GET /wallet-history` | wallet transaction array |
 | Saved addresses | `GET /get-addresses` | authenticated address array |
-| Favourites | `GET /my-favorites` | authenticated saved-service array |
+| Service favourites | `GET /my-favorites` and `POST /favorites-add-remove` | authenticated list and toggle. Read the list before and after the one-attempt toggle. A retry of an uncertain response can undo a successful toggle. |
 
 `GET /get-addresses` returned `403` for a guest token and `200` for the authorized account. Saved addresses therefore belong to authenticated state. The map picker itself opened without calling `/store-address`; choosing a map point and persisting an account address are separate operations. Opening the bookings screen also calls `POST /mark-orders-as-viewed`, so that side effect must remain deliberate in the website.
 
@@ -77,7 +77,7 @@ These routes should not be wired by guessing. The APK explicitly blocked checkou
 3. **Location:** use browser geolocation/map search for the selected point; use `/get-state` and `/get-city` for address forms. Require user login before loading or saving account addresses.
 4. **Authentication:** email OTP login and registration are connected. Registration sends `/otp-send` with `type=register`, then submits the verified code with name, email, and phone to `/user-register`; the user token is stored on success. Add a backend-supported `web` device type before production launch; the compatibility client currently uses the API's verified `android` value for login.
 5. **Booking:** provider offerings and availability reads are implemented in the client. Next map selected service/vendor ids, duration and adjacent-slot rules; add idempotency and retry protection before enabling `/add-booking`. The live flow also requires an authenticated saved address before it reaches booking summary or payment.
-6. **Payment:** integrate SkipCash only against its sandbox and backend-created payment sessions. Never place merchant credentials in Vite/browser code.
+6. **Payment sandbox** The current migration uses backend-created Tap test checkout and reconciles the returned charge through Laravel. Run the [checkout release verification](README.md#checkout-release-verification) with a test merchant. Keep merchant credentials on the backend.
 7. **Account parity:** bookings, wallet, favourites, notifications, reviews, profile, and saved addresses after authenticated contracts are verified.
 
 ## Security issues requiring backend-owner action

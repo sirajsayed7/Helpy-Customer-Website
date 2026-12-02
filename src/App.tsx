@@ -14,13 +14,11 @@ const OrdersPage = lazy(() => import('./pages/OrdersPage'))
 const ChatPage = lazy(() => import('./pages/ChatPage'))
 const ProfilePage = lazy(() => import('./pages/ProfilePage'))
 const ServiceDetailPage = lazy(() => import('./pages/ServiceDetailPage'))
-const BookingSuccessPage = lazy(() => import('./subpages/BookingSuccessPage'))
 const BookingCheckoutPage = lazy(() => import('./subpages/BookingCheckoutPage'))
 const ChatThreadPage = lazy(() => import('./subpages/ChatThreadPage'))
 const CategoryServicesPage = lazy(() => import('./subpages/CategoryServicesPage'))
 const ProvidersPage = lazy(() => import('./subpages/ProvidersPage'))
 const AllServicesPage = lazy(() => import('./subpages/AllServicesPage'))
-const LocationPickerPage = lazy(() => import('./subpages/LocationPickerPage'))
 const HelperPages = lazy(() => import('./subpages/HelperPages'))
 const ReviewsPage = lazy(() => import('./subpages/ReviewsPage'))
 const DesktopWebsite = lazy(() => import('./desktop/DesktopWebsite'))
@@ -52,7 +50,7 @@ function AppShell() {
       case 'chat':               return <ChatPage/>
       case 'profile':            return <ProfilePage/>
       case 'service-detail':     return <ServiceDetailPage/>
-      case 'booking-success':    return <BookingSuccessPage/>
+      case 'booking-success':    return <HelperPages screen="order-detail"/>
       case 'booking-checkout':   return <BookingCheckoutPage/>
       case 'glow-checkout':      return <BookingCheckoutPage/>
       case 'chat-thread':        return <ChatThreadPage/>
@@ -62,7 +60,7 @@ function AppShell() {
       case 'offers-events':      return <AllServicesPage/>
       case 'providers':          return <ProvidersPage/>
       case 'all-services':       return <AllServicesPage/>
-      case 'location':           return <LocationPickerPage/>
+      case 'location':           return <HelperPages screen="addresses"/>
       case 'reviews':            return <ReviewsPage/>
       case 'download-app':       return <AppDownloadPage/>
       case 'delete-account':    return <AccountDeletionPage/>
@@ -71,8 +69,10 @@ function AppShell() {
   }
 
   if (screen === 'delete-account') return <Suspense fallback={<div className="min-h-[100dvh] bg-[#eef6ff]"/>}><AccountDeletionPage/></Suspense>
-  if (screen === 'download-app' && !isWebsite) return <AppDownloadPage/>
-  if (isWebsite) return <HelpyDataProvider><Suspense fallback={<div className="min-h-screen bg-[#f4f7fd]"/>}><DesktopWebsite/></Suspense></HelpyDataProvider>
+  // Phone visitors see the download page even when an old link includes #home.
+  // Keep the previous mobile UI available for design review with ?app-preview=1.
+  if (!isWebsite && !new URLSearchParams(window.location.search).has('app-preview')) return <AppDownloadPage/>
+  if (isWebsite) return <HelpyDataProvider catalogLocationEnabled><Suspense fallback={<div className="min-h-screen bg-[#f4f7fd]"/>}><DesktopWebsite/></Suspense></HelpyDataProvider>
 
   return (
     <HelpyDataProvider><div className="flex min-h-screen items-start justify-center bg-[radial-gradient(circle_at_50%_0%,#eaf5ff,#c7d8f5_68%)]">
