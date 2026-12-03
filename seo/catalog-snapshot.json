@@ -4,56 +4,56 @@
       "id": 13,
       "name": "Car Services",
       "description": "",
-      "image": "/assets/cat-car-services-user-exact.png"
+      "image": "/assets/customer-app/categories/car-services.png"
     },
     {
       "id": 4,
       "name": "Digital",
       "description": "Digital services are any services provided electronically, often over the internet, and accessed through digital platforms like websites or mobile apps. They encompass a wide range of offerings, including online banking, e-commerce, streaming media, online education, and digital marketing. Essentially, if a service can be delivered digitally, it falls under the category of a digital service.",
-      "image": "/assets/cat-uniform-digital.png"
+      "image": "/assets/customer-app/categories/digital.png"
     },
     {
       "id": 3,
       "name": "Education",
       "description": "Education services encompass a wide range of instruction, training, and learning opportunities provided by specialized establishments like schools, colleges, universities, and training centers. These services aim to enhance a student's educational environment, utilizing innovative methodologies and tools to cater to various learning needs, including distance education and online learning.",
-      "image": "/assets/ai-homecat-education.png"
+      "image": "/assets/customer-app/categories/education.png"
     },
     {
       "id": 2,
       "name": "Health care",
       "description": "Healthcare services encompass a wide range of activities aimed at promoting, maintaining, and restoring health. These services are provided by a network of professionals, organizations, and systems, and include preventative care, diagnosis, treatment, and rehabilitation. They are crucial for addressing a variety of health conditions, from common illnesses to complex diseases, and are delivered through various levels of care, including primary, secondary, and tertiary care.",
-      "image": "/assets/cat-uniform-health-wellness.png"
+      "image": "/assets/customer-app/categories/health-care.png"
     },
     {
       "id": 1,
       "name": "Home Services",
       "description": "Home services encompass a wide range of services provided directly to a customer's home, covering everything from cleaning and maintenance to repairs and even personal care. These services are designed to simplify daily life for homeowners and provide convenience and support for various tasks.",
-      "image": "/assets/ai-homecat-home_services.png"
+      "image": "/assets/customer-app/categories/home-services.png"
     },
     {
       "id": 11,
       "name": "Mandoob",
       "description": "Mandoob (Representative / PRO) A Mandoob is responsible for handling government transactions and official procedures on behalf of individuals or companies. Duties include processing documents, submitting applications, obtaining approvals, coordinating with government departments, and ensuring compliance with local regulations. The role requires strong communication skills, knowledge of government systems, and the ability to complete formalities efficiently and accurately.",
-      "image": "https://helpy-category-image.s3.me-central-1.amazonaws.com/categories/thumbnail/64_64/17753285007684.webp"
+      "image": "/assets/customer-app/categories/mandoob.png"
     },
     {
       "id": 8,
       "name": "Market Place",
       "description": "A comprehensive marketplace bringing together a wide range of products from trusted sellers in one place. Enjoy a seamless shopping experience, diverse choices, and competitive prices — so you can find everything you need quickly and with confidence, anytime.",
-      "image": "/assets/cat-uniform-marketplace.png"
+      "image": "/assets/customer-app/categories/marketplace.png"
     },
     {
       "id": 14,
       "name": "Pet Services",
       "description": "",
-      "image": "/assets/cat-pets-dog-cat-food.png"
+      "image": "/assets/customer-app/categories/pet-services.png"
     }
   ],
   "businesses": [
     {
       "id": 519,
       "name": "AlImtiaz Care Services",
-      "about": "",
+      "about": "This is a government service that provides services such as passport processing and other official document handling.",
       "image": "https://helpy-users-image.s3.me-central-1.amazonaws.com/user/main/17725447409310.webp",
       "services": [
         {
@@ -61,35 +61,39 @@
           "categoryId": 11,
           "name": "Municipality",
           "description": "Municipality The Municipality manages local public services such as building permits, business licenses, urban planning, sanitation, public health inspections, and community infrastructure. It ensures compliance with local regulations and city planning standards.",
-          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17714099035963.webp"
+          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17714099035963.webp",
+          "priceMinor": 70000
         },
         {
           "id": 199,
           "categoryId": 11,
           "name": "Ministry of Justice",
           "description": "The Ministry of Justice The Ministry of Justice oversees legal and judicial affairs, including courts, documentation services, notarization, legal certifications, and enforcement of laws. It ensures justice is administered fairly and efficiently.",
-          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17714096784617.webp"
+          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17714096784617.webp",
+          "priceMinor": 100000
         },
         {
           "id": 198,
           "categoryId": 11,
           "name": "Ministry of Labor",
           "description": "Ministry of Labor The Ministry of Labor is responsible for regulating labor laws, employment policies, work permits, labor contracts, and employer–employee relations. It oversees workforce regulations, protects workers' rights, and ensures compliance with labor legislation.",
-          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17769407341414.webp"
+          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17769407341414.webp",
+          "priceMinor": 100000
         },
         {
           "id": 197,
           "categoryId": 11,
           "name": "Al Imtiaz Passport Handling",
           "description": "Passport Handling Passport Handling services include managing and completing all passport-related procedures on behalf of clients. This may involve submitting applications, renewals, replacements for lost or damaged passports, document verification, appointment scheduling, and follow-up with the relevant authorities. The service ensures accuracy, efficiency, and compliance with official regulations to facilitate a smooth and timely process.",
-          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17769402797906.webp"
+          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17769402797906.webp",
+          "priceMinor": 70000
         }
       ]
     },
     {
       "id": 914,
       "name": "Arabian Insights",
-      "about": "",
+      "about": "Welcome! We are a professional pest control and cleaning company based in Doha, Qatar. Our trained and certified team is here to keep your home, office, and workspace clean, safe, and pest free using eco-friendly and non-toxic methods you can trust. We offer a range of services including pest control, deep cleaning, sofa and carpet cleaning, mosquito fogging, and more. Available 7 days a week. Book us today for a cleaner, healthier space!",
       "image": "https://helpy-users-image.s3.me-central-1.amazonaws.com/user/main/17766852122190.webp",
       "services": [
         {
@@ -97,14 +101,15 @@
           "categoryId": 1,
           "name": "Arabian Insights Services",
           "description": "Hello & welcome to Arabian Insights Services, You have reached the right place. We specialize in professional home cleaning services, with experienced and well-trained staff handling all household tasks efficiently. Our services include: General Pest Control 1. Commercial Pest Control 2. Rodent Control 3. Mosquito Fogging General & Deep Cleaning 1. Sofa Cleaning 2. Carpet Cleaning 3. Laundry & Ironing 4. House Sitting Please note: Minimum booking duration is 2 hours (2 workers per booking). We are available around the clock to meet your needs. Pricing: 30 QAR per hour per worker (Including all cleaning detergents and equipment) 120 QAR for 2 hours (2 workers) We also offer discounted packages for bookings made 3 to 6 times per week.",
-          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17766786315743.webp"
+          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17766786315743.webp",
+          "priceMinor": 12000
         }
       ]
     },
     {
       "id": 1476,
       "name": "Dana Ghazwan Alwahaib",
-      "about": "",
+      "about": "I make pins and stickers",
       "image": "https://helpy-users-image.s3.me-central-1.amazonaws.com/user/main/17936054288327.webp",
       "services": [
         {
@@ -112,14 +117,15 @@
           "categoryId": 8,
           "name": "Dani and Duckks",
           "description": "I make custom pins of three sizes, perler/fuse bead keychains of three sizes and stickers of three sizes. The price you see is the average price of all my products put together, but the actual price of my products can be found on my Instagram page @dani_and_duckks. I also buy and sell acrylic keychains and would appreciate your input on which acrylic keychains to sell next.",
-          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17936055343694.webp"
+          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17936055343694.webp",
+          "priceMinor": 1000
         }
       ]
     },
     {
       "id": 1449,
       "name": "DND FITNESS",
-      "about": "",
+      "about": "DND Fitness is a personal training and performance coaching company dedicated to helping individuals and athletes become stronger, fitter, and more confident. We offer personalised 1-to-1 training, strength and conditioning, callisthenics, plyometrics, rehabilitation, sports performance training, and tailored nutrition and weight-loss programs.",
       "image": "https://helpy-users-image.s3.me-central-1.amazonaws.com/user/main/17900762359330.webp",
       "services": [
         {
@@ -127,42 +133,47 @@
           "categoryId": 2,
           "name": "Door Step",
           "description": "1-to-1 Personal Training at Your Doorstep 💪 Achieve your fitness goals without leaving the comfort of your home. Our personalized 1-to-1 personal training service brings professional fitness coaching directly to your doorstep. Each session is tailored to your fitness level, goals, and lifestyle—whether you want to lose weight, build strength, improve fitness, tone your body, or simply become more active. ✅ Personalized workout plans ✅ 1-to-1 professional coaching ✅ Training at your home or preferred location ✅ Flexible scheduling ✅ Suitable for all fitness levels ✅ Goal-focused and results-driven sessions Your goals. Your schedule. Your location. Your workout. 📩 Book your doorstep personal training session today and take the first step toward a stronger, healthier you.",
-          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17900897015470.webp"
+          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17900897015470.webp",
+          "priceMinor": 35000
         },
         {
           "id": 269,
           "categoryId": 2,
           "name": "Rehabilitation",
           "description": "1-to-1 Personal Training & Rehabilitation Get personalised support with one-to-one training designed around your individual needs, goals, and recovery journey. Each session focuses on improving strength, mobility, balance, movement, and overall physical function in a safe and controlled environment. Whether you are recovering from an injury, managing movement limitations, returning to exercise, or simply looking to improve your physical performance, your programme will be tailored to your current abilities and progress. With individual attention throughout every session, we focus on proper technique, gradual progression, and building confidence in movement — helping you move better, feel stronger, and work towards your goals safely.",
-          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17900854053454.webp"
+          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17900854053454.webp",
+          "priceMinor": 25000
         },
         {
           "id": 268,
           "categoryId": 2,
           "name": "Plyometrics",
           "description": "Plyometrics Training Explosive training designed to improve power, speed, agility, coordination, and athletic performance. Plyometric exercises use fast, dynamic movements such as jumps, bounds, and explosive drills to develop your ability to generate maximum force in a short amount of time. Whether you want to jump higher, move faster, improve athletic performance, or become more explosive, each session is tailored to your fitness level and goals. Build explosive power. Move faster. Perform better.",
-          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17900839997603.webp"
+          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17900839997603.webp",
+          "priceMinor": 25000
         },
         {
           "id": 267,
           "categoryId": 2,
           "name": "Calisthenics",
           "description": "1-to-1 Calisthenics Personal Training Take your training to the next level with personalized 1-to-1 calisthenics coaching designed around your goals, fitness level, and abilities. Whether you’re a complete beginner or looking to master advanced skills, each session focuses on proper technique, strength, mobility, and progressive development. You’ll receive individual coaching, tailored workouts, and hands-on guidance to help you build strength, improve body control, and confidently work toward skills such as pull-ups, handstands, muscle-ups, and more. Train smarter. Build strength. Master your body.",
-          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17900786757171.webp"
+          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17900786757171.webp",
+          "priceMinor": 25000
         },
         {
           "id": 266,
           "categoryId": 2,
           "name": "Strength Training",
           "description": "Here’s a polished description you can use for your service: 1-to-1 Personal Strength Training✓ ### 1-to-1 Personal Strength Training Take your strength, confidence, and performance to the next level with personalised 1-to-1 strength training. Every session is tailored to your individual goals, fitness level, and needs, with expert coaching and focused attention throughout. Whether you’re looking to build muscle, increase strength, improve technique, enhance athletic performance, or simply become fitter and stronger, your programme will be designed to help you progress safely and consistently. **Personalised training. Expert guidance. Measurable progress.**",
-          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17900776857701.webp"
+          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17900776857701.webp",
+          "priceMinor": 25000
         }
       ]
     },
     {
       "id": 1373,
       "name": "Hamza Animates",
-      "about": "",
+      "about": "I create high-quality 3D product animations that bring brands to life. From perfumes, cosmetics, luxury products, and packaging to social media campaigns, I help businesses showcase their products with cinematic visuals designed to attract customers and increase engagement. If you have a product and want stunning 3D animations for Instagram, TikTok, advertisements, or online marketing, feel free to contact me.",
       "image": "https://helpy-users-image.s3.me-central-1.amazonaws.com/user/main/17860152002096.webp",
       "services": [
         {
@@ -170,43 +181,95 @@
           "categoryId": 4,
           "name": "Social Media Management",
           "description": "Grow your brand with professional social media management tailored to your business goals. I help businesses build a strong online presence through strategic content planning, creative design, engaging captions, and consistent account management. Whether you're a startup, local business, or established brand, I create content that connects with your audience and strengthens your digital identity. From content calendars and post scheduling to audience engagement and performance optimization, every strategy is designed to increase visibility, improve engagement, and help your business grow across social media platforms. **Services include:** * Social Media Management * Content Strategy & Planning * Content Calendar Creation * Graphic Design & Creative Posts * Reels & Short Video Management * Caption Writing & Hashtag Research * Community Management * Performance Reporting * Instagram, Facebook, TikTok & LinkedIn Management Let's build a social media presence that attracts customers, increases engagement, and grows your brand.",
-          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17860176886404.webp"
+          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17860176886404.webp",
+          "priceMinor": 150000
         },
         {
           "id": 249,
           "categoryId": 4,
           "name": "3D Product Animations",
           "description": "I specialize in creating photorealistic, cinematic animations for perfumes, cosmetics, luxury products, electronics, food, beverages, and consumer goods. Every project is crafted with high-quality lighting, realistic materials, smooth camera movements, and visually engaging storytelling to showcase your product at its best. Whether you need content for Instagram, TikTok, Facebook, YouTube, your website, or digital advertising campaigns, I create eye-catching visuals that help increase engagement and leave a lasting impression. Services include: - Photorealistic 3D Product Animation - Cinematic Product Commercials - Product Rendering & Visualization - Luxury Product Showcases - Social Media Advertising Videos - Product Launch & Promotional Animations If you have a product and want stunning 3D animations that make your brand stand out, I'd be happy to help turn your vision into reality.",
-          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17860170714877.webp"
+          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17860170714877.webp",
+          "priceMinor": 70000
+        }
+      ]
+    },
+    {
+      "id": 392,
+      "name": "Helpy",
+      "about": "Working for HELPY",
+      "image": "https://helpy-users-image.s3.me-central-1.amazonaws.com/user/main/86426ed1-4004-4995-8043-7ad84612cba2.webp",
+      "services": [
+        {
+          "id": 294,
+          "categoryId": 14,
+          "name": "Pet Walker",
+          "description": "Give your furry friends the exercise, fresh air, and attention they deserve! Our pet walking service provides safe, enjoyable, and reliable walks tailored to your pet's needs. Whether it's a quick walk or a longer adventure, we make sure your pets stay active, happy, and well cared for.",
+          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/6f9b7abf-f137-4d3a-b0af-fdc989429e32.webp",
+          "priceMinor": 25000
+        },
+        {
+          "id": 293,
+          "categoryId": 1,
+          "name": "Interior Designing Your Space",
+          "description": "Transform your space into something beautiful, functional, and unique. Our interior design services bring your vision to life through creative concepts, carefully selected colours, furniture, lighting, and layouts. Whether it's your home, office, or commercial space, we create interiors that reflect your style and personality.",
+          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/ec2a8cb1-0058-4dc3-a149-af39c1065d70.webp",
+          "priceMinor": 37500
+        },
+        {
+          "id": 292,
+          "categoryId": 2,
+          "name": "Herbalist",
+          "description": "Discover the power of nature with herbal remedies designed to support your overall well-being. Explore natural herbs and traditional herbal solutions that may help support immunity, promote general health, and encourage a healthier lifestyle. Embrace the benefits of nature as part of your daily wellness routine.",
+          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/2dccb433-3a4c-404c-bf5a-dda9a7a35c15.webp",
+          "priceMinor": 6500
+        },
+        {
+          "id": 291,
+          "categoryId": 3,
+          "name": "English Language For Kids",
+          "description": "English Language for Kids A fun and engaging English learning service designed to help children develop their reading, writing, speaking, and listening skills. Through interactive activities, creative exercises, and age-appropriate lessons, children can build confidence, improve their vocabulary, and enjoy learning English in a friendly and supportive environment.",
+          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/98c7bb8b-0a85-41d2-a912-3e8f424a27d3.webp",
+          "priceMinor": 10000
+        },
+        {
+          "id": 290,
+          "categoryId": 4,
+          "name": "Logo Design",
+          "description": "Logo Design Draft Bring your brand to life with a professionally designed logo concept tailored to your business or personal identity. We create unique design drafts that reflect your vision, style, and brand personality, giving you a strong visual foundation to build your identity around. Your vision, creatively designed.",
+          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/4a9b2730-4980-4610-90fd-12c19cddea6e.webp",
+          "priceMinor": 2500
         }
       ]
     },
     {
       "id": 1294,
       "name": "HELPY Vendor",
-      "about": "",
+      "about": "Something",
       "image": "https://admin.helpyapp.tech/images/default-image.png",
       "services": [
-        {
-          "id": 277,
-          "categoryId": 4,
-          "name": "Logo Designer",
-          "description": "Make your brand stand out with a creative, modern, and professional logo! 🎨✨ We specialize in designing unique, eye-catching logos that reflect your brand’s identity, values, and vision. Whether you’re starting a new business or refreshing your existing brand, we create memorable designs that leave a lasting impression. ✅ Creative & Unique Logo Concepts ✅ Modern & Professional Designs ✅ Custom Designs for Every Business ✅ High-Quality & Attractive Results ✅ Designs That Reflect Your Brand",
-          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17931787893443.webp"
-        },
         {
           "id": 278,
           "categoryId": 3,
           "name": "English Language Tutoring",
           "description": "🇬🇧 English – English Language Tutoring Improve your English with personalized lessons! 📚✨ ✅ Speaking & Conversation ✅ Reading & Writing ✅ Grammar & Vocabulary ✅ All Levels Welcome Learn English with Confidence!",
-          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17931794635755.webp"
+          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17931794635755.webp",
+          "priceMinor": 15000
+        },
+        {
+          "id": 277,
+          "categoryId": 4,
+          "name": "Logo Designer",
+          "description": "Make your brand stand out with a creative, modern, and professional logo! 🎨✨ We specialize in designing unique, eye-catching logos that reflect your brand’s identity, values, and vision. Whether you’re starting a new business or refreshing your existing brand, we create memorable designs that leave a lasting impression. ✅ Creative & Unique Logo Concepts ✅ Modern & Professional Designs ✅ Custom Designs for Every Business ✅ High-Quality & Attractive Results ✅ Designs That Reflect Your Brand",
+          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17931787893443.webp",
+          "priceMinor": 7500
         }
       ]
     },
     {
       "id": 1421,
       "name": "Hi WASH",
-      "about": "",
+      "about": "Hi WASH is a professional car detailing and mobile car washing company built on the \"HI\" philosophy—greeting clients with a friendly Hello, providing High-quality products and technology, and maintaining High standards to compete in local and global markets.",
       "image": "https://helpy-users-image.s3.me-central-1.amazonaws.com/user/main/17880810333407.webp",
       "services": [
         {
@@ -214,21 +277,24 @@
           "categoryId": 13,
           "name": "Mobile Service Membership",
           "description": "Convenient monthly exterior car wash membership featuring four scheduled door-step sessions per month. Our professional team arrives at your location on pre-booked dates to deliver consistent, high-quality exterior washing using advanced equipment and premium cleaning solutions",
-          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17880805458916.webp"
+          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17880805458916.webp",
+          "priceMinor": 25000
         },
         {
           "id": 256,
           "categoryId": 13,
           "name": "Car Deep Cleaning",
           "description": "Professional interior deep detailing that rejuvenates your car's cabin. We meticulously clean and sanitize all interior surfaces, upholstery, carpets, and trim using specialized equipment and eco-friendly solutions, leaving your vehicle spotlessly clean and fresh.",
-          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17880803804881.webp"
+          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17880803804881.webp",
+          "priceMinor": 30000
         },
         {
           "id": 255,
           "categoryId": 13,
           "name": "One-time Mobile Car Wash",
           "description": "Professional full exterior and interior car wash performed at your location using advanced high-pressure equipment and premium cleaning solutions",
-          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17880803065691.webp"
+          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17880803065691.webp",
+          "priceMinor": 7000
         }
       ]
     },
@@ -243,21 +309,23 @@
           "categoryId": 13,
           "name": "Interior Deep Cleaning",
           "description": "Call on 50001879 to book!",
-          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17901494431598.webp"
+          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17901494431598.webp",
+          "priceMinor": 24900
         },
         {
           "id": 271,
           "categoryId": 13,
           "name": "Exterior Car Polish with Sanding",
           "description": "Call on 50001879 to book!",
-          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17901480823187.webp"
+          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17901480823187.webp",
+          "priceMinor": 39900
         }
       ]
     },
     {
       "id": 1378,
       "name": "Lahazat Mubaraka Wedding and Events",
-      "about": "",
+      "about": "Lahazat Mubaraka Events & Wedding W.L.L is incorporated in the year 2025. Our company is Licensed and Regulated by Ministry of Commerce and Industry (MOCI) with Commercial Registration (CR) no. 217663. The company was founded on a strong foundation of friendship, creativity, and shared passion. Inspired by our name, which means “blessed moments, ” we are dedicated to creating unforgettable experiences that celebrate life’s most meaningful occasions. Our objective is to offer unique standard of services to our clients in order to enable them to enjoy their special moments, Lahazat Mubaraka Events is equipped with different skills and expertise. Our creative and meticulous professional team were available to actualize every nuanced details by which clients and customers have envisioned. Lahazat Mubaraka Events gives special importance in providing services such as reliability, professionalism and empathy. Delivering exceptional event experiences to each client's distinct needs and preferences.",
       "image": "https://helpy-users-image.s3.me-central-1.amazonaws.com/user/main/17863447068670.webp",
       "services": [
         {
@@ -265,21 +333,39 @@
           "categoryId": 3,
           "name": "Lahazat",
           "description": "We are offering an affordable back to school balloon backdrop and welcome arch balloons for school opening.",
-          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17865209487498.webp"
+          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17865209487498.webp",
+          "priceMinor": 80000
         },
         {
           "id": 252,
           "categoryId": 8,
           "name": "Lahazat Mubaraka Events",
           "description": "We are offering an affordable back to school balloon backdrop and welcome arch balloons for school opening.",
-          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17865206606939.webp"
+          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17865206606939.webp",
+          "priceMinor": 80000
+        }
+      ]
+    },
+    {
+      "id": 1511,
+      "name": "Padel Coach",
+      "about": "",
+      "image": "https://admin.helpyapp.tech/images/default-image.png",
+      "services": [
+        {
+          "id": 289,
+          "categoryId": 2,
+          "name": "Padel Coach",
+          "description": "1 on 1 Padel Training at booked court. A to Z skills taught and games played. Tips and tricks included in training. Padel racket + balls fee separate.",
+          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/aa46b751-6ca7-4e5a-9d3c-973cec121f8a.webp",
+          "priceMinor": 35000
         }
       ]
     },
     {
       "id": 1364,
       "name": "Pearl Shine Car Wash and Detailing",
-      "about": "",
+      "about": "Pearl Shine Mobile Car Wash & Detailing is a fully licensed Qatari Company offering the best home car wash, detailing, machine polishing and ceramic paint protection service in Qatar. Whether you are at your home or at work, our professional car detailers can come to you with our fully equipped van covering: Lusail, Pearl, West Bay, Duhail, Al Waab, Al Markhiya, Al Kheesa, Izgawa, Ar Rayyan. Al Khor and Al Wakrah",
       "image": "https://helpy-users-image.s3.me-central-1.amazonaws.com/user/main/17859278668075.webp",
       "services": [
         {
@@ -287,42 +373,47 @@
           "categoryId": 13,
           "name": "Normal wash",
           "description": "Normal wash - Perfect for regular maintenance - Simple, quick and effective. Whats included, interior: Quick interior clean, quick vacuum& dashboard wipe. Exterior body&wheel wash + tire shine application",
-          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17899961967263.webp"
+          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17899961967263.webp",
+          "priceMinor": 9000
         },
         {
           "id": 263,
           "categoryId": 13,
           "name": "Full deep clean + wax",
           "description": "Exterior: Clay wash decontamination - premium wax protection - engine bay detailing - door shuts deep cleaned. All corners deep cleaned, wheels, tyres and arch deep cleaned, exterior trim detailing, chrome polishing, premium Tyre dressing. Interior: Deep dusting, Steam sanitizing, stain removal, shampooo seats, shampoo carpets, door shuts deep cleaned, dashboard polishing, glass cleaning, headliner cleaning",
-          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17899960379545.webp"
+          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17899960379545.webp",
+          "priceMinor": 55000
         },
         {
           "id": 262,
           "categoryId": 13,
           "name": "machine polish exterior",
           "description": "Light swirl & scratch removal, enhances gloss & clarity. Deep clean & decontamination. Protective sealent applied",
-          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17899907317284.webp"
+          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17899907317284.webp",
+          "priceMinor": 100000
         },
         {
           "id": 261,
           "categoryId": 13,
           "name": "interior Deep clean",
           "description": "Deep dusting, steam sanitising, stain removal, shampoo seats, shampoo carpets, door shuts deep cleaned, dashboard polishing, glass cleaning, headliner cleaning",
-          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17899904629954.webp"
+          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17899904629954.webp",
+          "priceMinor": 35000
         },
         {
           "id": 258,
           "categoryId": 13,
           "name": "Pearl Shine Detailing",
           "description": "VIP WASH – Interior Care * Thorough dusting and vacuum * Console & door panels cleaned * Seats wiped & refreshed * Glass & mirrors cleaned * Plastic trim conditioned * Dashboard wipe Exterior Care * Pre-wash with special protective shampoo * Safe hand wash using a special unique wash mitt * Wheels, tyres & wheel arches cleaned * All door shuts cleaned * Premium tyre shine & trim dressing * Premium detailer spray for extra shine * Blow dry all corners & streak-free towel dry ⏱️ 60–90 minutes",
-          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17889428073453.webp"
+          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17889428073453.webp",
+          "priceMinor": 14000
         }
       ]
     },
     {
       "id": 741,
       "name": "Roe Studios",
-      "about": "",
+      "about": "We create premium marketing videos designed to help businesses attract customers and grow their brand. Our services include cinematic commercials, social media content, promotional videos, automotive videography, product advertisements, corporate videos, event coverage, and professional editing. Every project is planned, filmed, and edited to the highest professional standards using high-quality camera equipment and creative storytelling techniques.",
       "image": "https://helpy-users-image.s3.me-central-1.amazonaws.com/user/main/17862601976127.webp",
       "services": [
         {
@@ -330,7 +421,8 @@
           "categoryId": 4,
           "name": "Roe Studios - Marketing & production",
           "description": "High-end video production and marketing, specializing in cinematic car content and premium commercial videos. From creative concepts to filming and final edits, I create content that makes your brand stand out. Pricing depends on the type, concept, and production level of each video. Instagram: [https://www.instagram.com/qtrperformance?igsh=MWkwNGRoOXAwYjdtaA==]",
-          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17869039813875.webp"
+          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17869039813875.webp",
+          "priceMinor": 45000
         }
       ]
     },
@@ -341,40 +433,35 @@
       "image": "https://helpy-users-image.s3.me-central-1.amazonaws.com/user/main/17938765291677.webp",
       "services": [
         {
+          "id": 288,
+          "categoryId": 4,
+          "name": "Mobile App Consultation",
+          "description": "Mobile App Development Consulting for iOS and Android. Discuss finalize requirements, designs, and functionality.",
+          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/b105d31c-bebe-47a4-b094-68ad2cb6083d.webp",
+          "priceMinor": 25000
+        },
+        {
           "id": 248,
           "categoryId": 4,
           "name": "Website Consultation",
           "description": "Providing professional website design services.",
-          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17859979739586.webp"
+          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17947360953632.webp",
+          "priceMinor": 50000
         },
         {
           "id": 247,
           "categoryId": 4,
           "name": "Logo Design",
           "description": "Designing high quality logos, modern and aesthetic",
-          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17859301503417.webp"
-        }
-      ]
-    },
-    {
-      "id": 1271,
-      "name": "Turbo Laundry",
-      "about": "",
-      "image": "https://helpy-users-image.s3.me-central-1.amazonaws.com/user/main/17841169362349.webp",
-      "services": [
-        {
-          "id": 245,
-          "categoryId": 1,
-          "name": "Turbo Laundry",
-          "description": "Laundry wash all items in 24hours 12 hours and in 6 hours and 3 hours all package available with pickup and delivery 33508083 30555143",
-          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17896332307183.webp"
+          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17947402254464.webp",
+          "priceMinor": 5500
         }
       ]
     },
     {
       "id": 1379,
       "name": "Twenty Three Royals Hospitality Trading and Services",
-      "about": "",
+      "about": "Twenty Three Royals Hospitality Trading & Services offers an extensive array of hospitality, cleaning, and trading services throughout Qatar. With a commitment to excellence and customer satisfaction, we ensure that every client receives personalized and professional service. Our team of dedicated professionals is equipped with the latest tools and techniques to provide top-notch solutions, whether it's maintaining immaculate spaces, delivering high-quality foodstuffs, or manpower supply provider for every hospitality needs. In addition to our core services, Twenty Three Royals Hospitality Trading & Services also prides itself on its sustainable practices and community engagement. By integrating eco-friendly methods in our cleaning activities and supporting local initiatives, we strive to make a positive impact on both the environment and the community. We preserve a high-level of business morals and values characterized by integrity and professionalism as we treat all our clients and customers with the same meticulous attention to details with an outstanding business plans and decision- makings all throughout our business activities.",
       "image": "https://helpy-users-image.s3.me-central-1.amazonaws.com/user/main/17863454789194.webp",
       "services": [
         {
@@ -382,7 +469,24 @@
           "categoryId": 1,
           "name": "Twenty Three Royals Hospitality",
           "description": "We are offering an affordable cleaning service for villas, apartments and offices.",
-          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17865191179597.webp"
+          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17865191179597.webp",
+          "priceMinor": 3500
+        }
+      ]
+    },
+    {
+      "id": 1488,
+      "name": "Yousef",
+      "about": "",
+      "image": "https://admin.helpyapp.tech/images/default-image.png",
+      "services": [
+        {
+          "id": 283,
+          "categoryId": 4,
+          "name": "Website Design and Development",
+          "description": "Our Services: Website Design & Development Business Websites E-commerce Websites Landing Pages Restaurant & Café Websites QR Digital Menus QR Code Ordering Systems Digital Loyalty Cards Online Booking & Reservations Smart Order Tracking Digital Waitlist Systems WhatsApp Integration Website Security & Protection SSL / HTTPS Configuration Basic SEO Optimization Website Maintenance & Support",
+          "image": "https://helpy-services-image.s3.me-central-1.amazonaws.com/service_setup/main/17944073771528.webp",
+          "priceMinor": 70000
         }
       ]
     }

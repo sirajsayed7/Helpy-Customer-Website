@@ -39,6 +39,7 @@ import {
   type LiveService,
 } from "../context/HelpyDataContext";
 import DesktopBannerCarousel from "./DesktopBannerCarousel";
+import { DesktopServiceGallery, StorefrontServicePreview } from "./DesktopServiceMedia";
 
 type Navigate = (screen: Screen, params?: any) => void;
 type BookingDraft = {
@@ -133,18 +134,8 @@ function ServiceCard({
       onClick={() => navigate("service-detail", { service })}
       className="overflow-hidden rounded-[24px] border border-blue-100 bg-white text-left shadow-sm"
     >
-      <div className="h-44 overflow-hidden bg-blue-50">
-        {service.image ? (
-          <img
-            src={service.image}
-            alt=""
-            className="h-full w-full object-cover"
-          />
-        ) : (
-          <div className="grid h-full place-items-center text-2xl font-black text-blue-300">
-            {initials(service.name)}
-          </div>
-        )}
+      <div className="relative grid h-44 place-items-center overflow-hidden bg-blue-50">
+        <StorefrontServicePreview service={service} />
       </div>
       <div className="p-5">
         <p className="text-xs font-black text-[#0967ff]">{service.provider}</p>
@@ -190,7 +181,7 @@ function BusinessCard({
     >
       <div className="relative h-36 overflow-hidden bg-blue-50 sm:h-40">
         {cover ? (
-          <img src={cover} alt="" className="h-full w-full object-cover" />
+          <img src={cover} alt="" className="h-full w-full object-contain" />
         ) : (
           <div className="grid h-full place-items-center text-4xl font-black text-blue-200">
             {initials(business.name)}
@@ -907,13 +898,7 @@ function ServiceDetailsDialog({
           <X size={19} />
         </button>
       </div>
-      {service.image && (
-        <img
-          src={service.image}
-          alt=""
-          className="mt-5 h-44 w-full rounded-2xl bg-[#f4f8fe] object-contain"
-        />
-      )}
+        <div className="mt-5"><DesktopServiceGallery service={service} /></div>
       <p className="mt-5 whitespace-pre-line text-sm font-medium leading-7 text-[#64738e] [overflow-wrap:anywhere]">
         {service.description}
       </p>

@@ -21,13 +21,14 @@ export type LiveAddress = { id: string; title: string; address: string; stateId:
 export type LiveBooking = { id: string; service: string; provider: string; date: string; time: string; price: number; status: string; image: string; address: string; raw: Record<string, unknown> }
 
 const categoryImageOverrides: Record<number, string> = {
-  1: '/assets/ai-homecat-home_services.png',
-  2: '/assets/cat-uniform-health-wellness.png',
-  3: '/assets/ai-homecat-education.png',
-  4: '/assets/cat-uniform-digital.png',
-  8: '/assets/cat-uniform-marketplace.png',
-  13: '/assets/cat-car-services-user-exact.png',
-  14: '/assets/cat-pets-dog-cat-food.png',
+  1: '/assets/customer-app/categories/home-services.png',
+  2: '/assets/customer-app/categories/health-care.png',
+  3: '/assets/customer-app/categories/education.png',
+  4: '/assets/customer-app/categories/digital.png',
+  8: '/assets/customer-app/categories/marketplace.png',
+  11: '/assets/customer-app/categories/mandoob.png',
+  13: '/assets/customer-app/categories/car-services.png',
+  14: '/assets/customer-app/categories/pet-services.png',
 }
 
 function mapCategory(item: HelpyCategory): LiveCategory {
