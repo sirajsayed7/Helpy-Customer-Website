@@ -1,8 +1,8 @@
 import { ChevronLeft, ChevronRight, Image as ImageIcon, Maximize2, PackageOpen, ShoppingBag, X } from 'lucide-react'
-import { useId, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import type { LiveService } from '../context/HelpyDataContext'
 import { servicePhotos } from '../lib/catalogMedia'
-import { customerDirection, useCustomerLanguage } from '../lib/customerLanguage'
+import { useCustomerLanguage } from '../lib/customerLanguage'
 
 const strings = {
   en: {
@@ -39,6 +39,46 @@ export function StorefrontServicePreview({ service }: { service: LiveService }) 
     : <PackageOpen size={32} className="text-[#6d8abd]" aria-hidden="true" />
 }
 
+export function StorefrontCover({ sources }: { sources: string[] }) {
+  const [loaded, setLoaded] = useState('')
+  const key = JSON.stringify(sources)
+  useEffect(() => {
+    const candidates = JSON.parse(key) as string[]
+    if (!candidates.length) return
+    let active = true
+    let index = 0
+    const image = new Image()
+    image.referrerPolicy = 'no-referrer'
+    const stop = () => {
+      active = false
+      image.onload = null
+      image.onerror = null
+    }
+    const timer = window.setTimeout(stop, 2500)
+    const loadNext = () => {
+      if (active && index < candidates.length) image.src = candidates[index++]
+    }
+    image.onload = () => {
+      if (active && image.naturalWidth >= 375 && image.naturalWidth / image.naturalHeight >= 1.4) {
+        setLoaded(image.src)
+        stop()
+      } else loadNext()
+    }
+    image.onerror = loadNext
+    loadNext()
+    return () => { stop(); window.clearTimeout(timer) }
+  }, [key])
+  const image = sources.includes(loaded) ? loaded : ''
+  return <div className="relative grid aspect-[2.15] w-full shrink-0 place-items-center overflow-hidden bg-[#e6f0fd] md:aspect-auto md:min-h-52 md:w-[40%]"
+    aria-hidden="true">
+    <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_90%_5%,#c8e1fd,transparent_70%),linear-gradient(140deg,#f4f9ff,#e1eefd)]" />
+    <div className="absolute -end-12 -top-28 size-72 rounded-full border-[26px] border-white/45" />
+    <div className="absolute -bottom-32 start-12 size-60 rounded-full border-[22px] border-white/35" />
+    {image && <img className="absolute inset-0 h-full w-full object-contain" src={image} alt="" referrerPolicy="no-referrer"
+      onError={() => setLoaded('')} />}
+  </div>
+}
+
 export function DesktopServiceGallery({ service, initial }: { service: LiveService; initial?: LiveService }) {
   const language = useCustomerLanguage()
   const t = strings[language]
@@ -71,7 +111,7 @@ export function DesktopServiceGallery({ service, initial }: { service: LiveServi
       <ChevronRight size={19} className="rtl:rotate-180" aria-hidden="true" />
     </button>
   </>
-  return <div lang={language} dir={customerDirection(language)} aria-label={t.photos} role="group" onKeyDown={moveWithArrow}>
+  return <div aria-label={t.photos} role="group" onKeyDown={moveWithArrow}>
     {photo ? <button type="button" ref={opener} aria-label={t.open} aria-haspopup="dialog"
       onClick={() => { dialog.current?.showModal(); setExpanded(true) }}
       className="group relative block aspect-[1.65] w-full cursor-zoom-in overflow-hidden rounded-2xl bg-[#eef5ff] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0967ff]">

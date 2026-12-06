@@ -1,0 +1,88 @@
+import { useCustomerLanguage } from './customerLanguage'
+
+const arabic = {
+  'Sign in to view your messages': 'سجّل الدخول لعرض رسائلك',
+  'Open your booking conversations with service providers.': 'افتح محادثات حجوزاتك مع مقدّمي الخدمات.',
+  'Sign in': 'تسجيل الدخول',
+  Messages: 'الرسائل',
+  'Helpy support': 'دعم هيلبي',
+  'Booking conversations': 'محادثات الحجوزات',
+  'Checking for new messages…': 'جارٍ التحقّق من الرسائل الجديدة…',
+  'Unread messages couldn’t load.': 'تعذّر تحميل الرسائل غير المقروءة.',
+  'Try again': 'حاول مرة أخرى',
+  'Service provider': 'مقدّم خدمة',
+  'Photo attachment': 'صورة مرفقة',
+  Unread: 'غير مقروءة',
+  'More unread messages': 'المزيد من الرسائل غير المقروءة',
+  'Bookings couldn’t load.': 'تعذّر تحميل الحجوزات.',
+  'Your provider conversations will appear here when you have a booking.': 'ستظهر محادثاتك مع مقدّمي الخدمات هنا عندما يكون لديك حجز.',
+  'My bookings': 'حجوزاتي',
+  'Messages couldn’t load.': 'تعذّر تحميل الرسائل.',
+  'Please try again.': 'حاول مرة أخرى.',
+  'Choose a JPG, PNG, GIF, or WebP photo up to 5 MB.': 'اختر صورة بصيغة JPG أو PNG أو GIF أو WebP بحجم لا يتجاوز ٥ ميغابايت.',
+  'Invalid booking link.': 'رابط الحجز غير صالح.',
+  'Sign in to view booking messages.': 'سجّل الدخول لعرض رسائل الحجز.',
+  'This conversation is unavailable for your account.': 'هذه المحادثة غير متاحة لحسابك.',
+  'This conversation couldn’t be found.': 'تعذّر العثور على هذه المحادثة.',
+  'Booking messages are temporarily unavailable.': 'رسائل الحجز غير متاحة مؤقتًا.',
+  'Invalid attachment.': 'المرفق غير صالح.',
+  'All messages': 'جميع الرسائل',
+  'View booking': 'عرض الحجز',
+  'Previous messages': 'الرسائل السابقة',
+  'Booking conversation': 'محادثة الحجز',
+  'Shared across past bookings': 'محادثات من الحجوزات السابقة',
+  'Current conversation': 'المحادثة الحالية',
+  'Load earlier messages': 'تحميل الرسائل الأقدم',
+  'Loading conversation…': 'جارٍ تحميل المحادثة…',
+  'No messages yet.': 'لا توجد رسائل بعد.',
+  'Conversation messages': 'رسائل المحادثة',
+  Read: 'تمت القراءة',
+  'Remove photo': 'إزالة الصورة',
+  'Attach a photo': 'إرفاق صورة',
+  Message: 'الرسالة',
+  'Ready to send photo': 'الصورة جاهزة للإرسال',
+  'Write a message': 'اكتب رسالة',
+  'Sending…': 'جارٍ الإرسال…',
+  Send: 'إرسال',
+  'This conversation is read only.': 'هذه المحادثة للقراءة فقط.',
+  'Reload photo': 'إعادة تحميل الصورة',
+  'Loading photo…': 'جارٍ تحميل الصورة…',
+  'Terms of service': 'شروط الخدمة',
+  'Privacy policy': 'سياسة الخصوصية',
+  'Cancellation policy': 'سياسة الإلغاء',
+  FAQs: 'الأسئلة الشائعة',
+  'Enter your name, a valid email, and a message.': 'أدخل اسمك وبريدًا إلكترونيًا صالحًا ورسالة.',
+  'Your message couldn’t be sent. Try again.': 'تعذّر إرسال رسالتك. حاول مرة أخرى.',
+  'Loading policy…': 'جارٍ تحميل السياسة…',
+  'Read the policy': 'قراءة السياسة',
+  'The policy couldn’t load.': 'تعذّر تحميل السياسة.',
+  'Request account deletion': 'طلب حذف الحساب',
+  'Help & policies': 'المساعدة والسياسات',
+  'Contact support': 'تواصل مع الدعم',
+  'Partner with Helpy': 'كن شريكًا لهيلبي',
+  'I’d like to learn more about becoming a Helpy provider.': 'أود معرفة المزيد عن كيفية تقديم خدماتي عبر هيلبي.',
+  'Email Helpy': 'راسل هيلبي عبر البريد الإلكتروني',
+  'Message sent': 'تم إرسال الرسالة',
+  'Write another message': 'اكتب رسالة أخرى',
+  'Message us': 'أرسل لنا رسالة',
+  Booking: 'الحجز',
+  Name: 'الاسم',
+  Email: 'البريد الإلكتروني',
+  'Send message': 'إرسال الرسالة',
+  'Sign in to send a message': 'سجّل الدخول لإرسال رسالة',
+  Policies: 'السياسات',
+  'Loading policies…': 'جارٍ تحميل السياسات…',
+  'Policies couldn’t load.': 'تعذّر تحميل السياسات.',
+} as const
+
+export type DesktopHelpMessage = keyof typeof arabic
+
+export function useDesktopHelpText() {
+  const language = useCustomerLanguage()
+  const t = (message: DesktopHelpMessage) => language === 'ar' ? arabic[message] : message
+  const errorText = (message: string, fallback: DesktopHelpMessage) => {
+    if (Object.prototype.hasOwnProperty.call(arabic, message)) return t(message as DesktopHelpMessage)
+    return language === 'en' && message ? message : t(fallback)
+  }
+  return { language, t, errorText }
+}

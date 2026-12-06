@@ -5,6 +5,7 @@
 html{scroll-behavior:smooth}
 body{margin:0;background:#E8F0FE;font-family:'DM Sans',sans-serif;-webkit-font-smoothing:antialiased}
 html[dir="rtl"]:lang(ar) body{font-family:Tahoma,'Segoe UI',Arial,sans-serif}
+html[dir="rtl"]:lang(ar) .website-shell main[dir="ltr"]:lang(en){font-family:'DM Sans',sans-serif}
 ::selection{background:#cce5ff;color:#071b52}
 ::-webkit-scrollbar{width:10px;height:10px}
 ::-webkit-scrollbar-track{background:#f4f7fc}

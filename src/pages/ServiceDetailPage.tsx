@@ -1,8 +1,12 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ArrowLeft, Star, Heart, MapPin, Shield, Users, Clock, ChevronUp, ChevronDown, Check, Home, Sparkles, Sofa, Refrigerator, Shirt, CalendarDays, Info, ArrowRight, Car, Plane, Hotel, Luggage, Droplets, Scissors, Flower2, Wind, Wrench, Headphones, Laptop, Code2, MonitorSmartphone, BookOpen, Calculator, Languages, X } from 'lucide-react'
 import { useNav } from '../context/NavContext'
 import { StatusBar } from '../components/shared'
-import type { LiveService } from '../context/HelpyDataContext'
+import { HelpyApiError, helpyApi } from '../api/helpy'
+import { mapService, useHelpyData, type LiveService } from '../context/HelpyDataContext'
+import { DesktopSavedProvider, SaveButton } from '../desktop/DesktopSaved'
+import { catalogPhotoUrl } from '../lib/catalogMedia'
+import { useCustomerLanguage } from '../lib/customerLanguage'
 
 export type ServiceOption = { label: string; desc: string; price: number; icon: any; image?: string }
 export type ExtraOption = { label: string; price: number; icon: any }
@@ -420,35 +424,60 @@ export const DATES = Array.from({ length: 5 }, (_, index) => {
 const TIMES = ['08:00 AM','10:00 AM','12:00 PM','02:00 PM','04:00 PM','06:00 PM','08:00 PM','10:00 PM']
 
 export default function ServiceDetailPage() {
-  const { goBack, navigate, params } = useNav()
-  const liveService = params?.liveService as LiveService | undefined
-  const provider = liveService?.provider || params?.provider || 'Service provider'
-  const cfg: ProviderConfig = liveService ? {
-    label: liveService.provider,
+  const { navigate, params } = useNav()
+  const { categories } = useHelpyData()
+  const locale = useCustomerLanguage()
+  const id = Number(params?.serviceVendorMapId ?? params?.liveService?.serviceVendorMapId)
+  const validId = Number.isSafeInteger(id) && id > 0
+  const initial: LiveService | undefined = validId && params?.liveService?.serviceVendorMapId === id ? params.liveService : undefined
+  const [attempt, setAttempt] = useState(0)
+  const [result, setResult] = useState<{ key: string; raw?: Record<string, unknown>; failed?: boolean }>()
+  const key = `${id}:${locale}:${attempt}`
+
+  useEffect(() => {
+    if (!validId || initial) return
+    const controller = new AbortController()
+    void helpyApi.getVendorDetails(id, controller.signal).then(raw => {
+      if (!controller.signal.aborted) setResult({ key, raw: Number(raw?.service_vendor_mapp_id) === id ? raw : undefined })
+    }).catch(error => {
+      if (!controller.signal.aborted) setResult({ key, failed: !(error instanceof HelpyApiError && error.status === 404) })
+    })
+    return () => controller.abort()
+  }, [validId, id, initial, key])
+
+  const current = result?.key === key ? result : undefined
+  const service = initial ?? (current?.raw && mapService(current.raw, categories, locale))
+  if (service) return <DesktopSavedProvider><ServicePreview key={id} liveService={service} /></DesktopSavedProvider>
+  const pending = validId && !current
+  return <div className="grid flex-1 place-items-center bg-[#f4f7ff] px-6 text-center" role="status">
+    <div className="w-full rounded-2xl bg-white p-5 shadow-sm">
+      <h1 className="text-base font-bold text-gray-900">{pending ? 'Loading service…' : current?.failed ? 'The service couldn’t load.' : 'This service is unavailable.'}</h1>
+      {!pending && <button type="button" className="mt-4 rounded-xl bg-brand-500 px-4 py-2.5 text-sm font-bold text-white"
+        onClick={() => current?.failed ? setAttempt(value => value + 1) : navigate('all-services')}>
+        {current?.failed ? 'Try again' : 'Browse services'}
+      </button>}
+    </div>
+  </div>
+}
+
+function ServicePreview({ liveService }: { liveService: LiveService }) {
+  const { goBack, canGoBack, navigate, params, isLoggedIn } = useNav()
+  const provider = liveService.provider
+  const heroImage = catalogPhotoUrl(liveService.image)
+  const cfg: ProviderConfig = {
+    label: provider,
     category: liveService.category || 'Services',
-    desc: liveService.description || `Book ${liveService.name} with ${liveService.provider}.`,
-    heroImg: liveService.image,
-    providerImage: liveService.image,
+    desc: liveService.description || `Book ${liveService.name} with ${provider}.`,
+    heroImg: heroImage,
+    providerImage: heroImage,
     rating: liveService.rating ? String(liveService.rating) : 'New',
     reviews: liveService.reviews ? String(liveService.reviews) : '0',
     distance: 'Available in Qatar',
     duration: liveService.duration || 'Duration confirmed by provider',
-    services: [{ label: liveService.name, desc: liveService.description || 'Service details are confirmed before booking.', price: liveService.price, icon: Sparkles, image: liveService.image }],
+    services: [{ label: liveService.name, desc: liveService.description || 'Service details are confirmed before booking.', price: liveService.price, icon: Sparkles, image: heroImage }],
     extras: [],
-  } : (PROVIDERS[provider] || {
-    label: provider,
-    category: params?.category || 'Services',
-    desc: 'Service details will be confirmed by the provider.',
-    heroImg: params?.heroImg || '',
-    providerImage: params?.providerImage || '',
-    rating: 'New',
-    reviews: '0',
-    distance: 'Available in Qatar',
-    duration: 'Duration confirmed by provider',
-    services: [{ label: params?.name || 'Service', desc: 'Service details will be confirmed before booking.', price: Number(params?.price || 0), icon: Sparkles }],
-    extras: [],
-  })
-  const initialService = cfg.services.find(s => s.label === params?.name)?.label || ''
+  }
+  const initialService = liveService.name
   const isGlow = false
   const useCheckoutFlow = true
 
@@ -458,7 +487,6 @@ export default function ServiceDetailPage() {
   const [selTime, setSelTime] = useState('12:00 PM')
   const [extras, setExtras] = useState<string[]>([])
   const [equipment, setEquipment] = useState<'customer'|'scrubs'>('scrubs')
-  const [liked, setLiked] = useState(false)
   const [showTotal, setShowTotal] = useState(false)
   const [showScheduleModal, setShowScheduleModal] = useState(false)
   const [checkoutReady, setCheckoutReady] = useState(false)
@@ -473,7 +501,7 @@ export default function ServiceDetailPage() {
   const servicesTotal = useCheckoutFlow ? selectedGlowOptions.reduce((sum, s) => sum + s.price, 0) : active.price
   const total = Math.max(0, servicesTotal + equipmentAdjustment + extrasTotal)
   const hasSelectedService = useCheckoutFlow ? selectedGlowServices.length > 0 : Boolean(selSvc)
-  const providerImage = params?.providerImage || cfg.logoImg || cfg.providerImage
+  const providerImage = heroImage
   const equipmentLabel = equipment === 'customer' ? 'Customer equipment' : 'Scrubs equipment'
 
   const toggleExtra = (e: string) => setExtras(prev => prev.includes(e) ? prev.filter(x=>x!==e) : [...prev,e])
@@ -506,9 +534,6 @@ export default function ServiceDetailPage() {
     navigate('booking-checkout', {
       provider,
       selectedServices: selectedGlowServices,
-      selectedDate: DATES[selDate].iso,
-      selDate,
-      selTime,
       providerImage,
       providerBg: params?.providerBg || 'bg-blue-500',
       providerEmoji: params?.providerEmoji || cfg.label.slice(0, 2).toUpperCase(),
@@ -522,16 +547,20 @@ export default function ServiceDetailPage() {
     <div className="flex flex-col flex-1 bg-white overflow-hidden">
       <div className="flex-1 overflow-y-auto bg-white pb-8">
         <div className="relative h-[300px] max-[360px]:h-[270px] shrink-0">
-          <div className="absolute inset-0 bg-cover bg-center" style={{backgroundImage:`url('${params?.heroImg || cfg.heroImg || providerImage || '/assets/ai-banner-home-cleaning.jpg'}')`}} />
+          <div className="absolute inset-0 bg-gradient-to-br from-[#eaf4ff] to-[#aed2fa] bg-cover bg-center"
+            style={heroImage ? { backgroundImage: `url(${JSON.stringify(heroImage)})` } : undefined} />
           <div className="absolute inset-0 bg-gradient-to-b from-white/5 via-transparent to-white/82" />
           <StatusBar />
           <div className="absolute top-14 left-4 right-4 flex items-center justify-between">
-            <button onClick={goBack} className="w-11 h-11 bg-white/95 rounded-full shadow-md flex items-center justify-center">
+            <button onClick={canGoBack ? goBack : () => navigate('all-services')} aria-label="Back to services"
+              className="w-11 h-11 bg-white/95 rounded-full shadow-md flex items-center justify-center">
               <ArrowLeft size={22} className="text-gray-800"/>
             </button>
-            <button onClick={()=>setLiked(v=>!v)} className="w-11 h-11 bg-white/95 rounded-full shadow-md flex items-center justify-center">
-              <Heart size={22} className={liked?'text-red-500 fill-red-500':'text-gray-900'}/>
-            </button>
+            {isLoggedIn ? <SaveButton kind="services" id={liveService.serviceVendorMapId} name={liveService.name} vendorId={liveService.vendorId} />
+              : <button onClick={() => navigate('login')} aria-label="Sign in to save this service"
+                className="grid h-11 w-11 place-items-center rounded-full bg-white/95 text-gray-900 shadow-md">
+                <Heart size={22} aria-hidden="true" />
+              </button>}
           </div>
           <div className="absolute left-5 right-5 bottom-3 flex items-center gap-4">
             <div className="w-[84px] h-[84px] max-[360px]:w-[72px] max-[360px]:h-[72px] rounded-full bg-white shadow-lg flex items-center justify-center overflow-hidden p-2">
@@ -574,7 +603,7 @@ export default function ServiceDetailPage() {
               <p className="text-[16px] font-black text-gray-950">1. Select Service</p>
               <button
                 type="button"
-                onClick={() => navigate('reviews', { provider })}
+                onClick={() => navigate('reviews', { serviceVendorMapId: liveService.serviceVendorMapId })}
                 className="flex shrink-0 items-center gap-1.5 rounded-full border border-[#dbe9ff] bg-white px-4 py-2 text-[12px] font-black text-brand-500 shadow-sm transition active:scale-[0.98]"
                 aria-label={`View ${cfg.reviews} reviews for ${cfg.label}`}
               >
@@ -882,8 +911,8 @@ export default function ServiceDetailPage() {
                 {showTotal?<ChevronDown size={18}/>:<ChevronUp size={18}/>}
               </span>
             </button>
-            <button onClick={()=>useCheckoutFlow ? setShowScheduleModal(true) : book()} className="flex-1 h-[56px] rounded-[18px] bg-brand-500 text-white text-[16px] max-[360px]:text-[14px] font-black shadow-lg shadow-blue-200 flex items-center justify-center gap-2">
-              {useCheckoutFlow ? 'Select Date & Time' : 'Continue to Details'} <ArrowRight size={21}/>
+            <button onClick={book} className="flex-1 h-[56px] rounded-[18px] bg-brand-500 text-white text-[16px] max-[360px]:text-[14px] font-black shadow-lg shadow-blue-200 flex items-center justify-center gap-2">
+              Continue to details <ArrowRight size={21}/>
             </button>
           </div>
           {showTotal&&(

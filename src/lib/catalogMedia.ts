@@ -70,3 +70,13 @@ export function servicePhotos(service: LiveService, initial?: LiveService): Cata
   })
   return Array.from(photos.values())
 }
+
+export function storefrontCoverSources(groups: Array<{ services: LiveService[] }>, logo: string) {
+  const samples = groups.flatMap(group => group.services.slice(0, 3)).slice(0, 6).map(service => {
+    const photos = servicePhotos(service)
+    return photos.filter(photo => photo.priority === photos[0].priority)
+  })
+  const lead = samples[0] ?? []
+  const candidates = [...lead.slice(1, 4), ...samples.flatMap(photos => photos.slice(0, 1))]
+  return [...new Set(candidates.flatMap(photo => photo.sources.filter(source => source !== logo)))].slice(0, 8)
+}
