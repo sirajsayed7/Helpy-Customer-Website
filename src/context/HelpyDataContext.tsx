@@ -76,10 +76,22 @@ function mapCategory(item: HelpyCategory, locale: CustomerLanguage): LiveCategor
   return { id, name, image: artwork ? `/assets/customer-app/categories/${artwork}.png` : catalogImage(pick(raw, 'category_image_url', 'category_image')), count: number(pick(raw, 'service_count', 'services_count', 'total_services')) }
 }
 
+function isGiveawayHomepageBanner(banner: LiveBanner) {
+  if (banner.targetType !== 'url' || banner.targetId !== 0 || banner.serviceId !== 0 || !banner.redirectUrl) return false
+  const name = localizedCatalogField(banner.raw, 'name', 'en') || banner.name
+  if (name.normalize('NFKC').trim().toLowerCase().replace(/\s+/g, ' ') !== 'helpy giveaway campaign') return false
+  try {
+    const url = new URL(banner.redirectUrl)
+    return (url.origin === 'https://www.helpy.qa' || url.origin === 'https://helpy.qa') && url.href === url.origin + '/'
+  } catch {
+    return false
+  }
+}
+
 function mapBanner(item: HelpyBanner, locale: CustomerLanguage): LiveBanner {
   const raw = item as Record<string, unknown>
   const image = (locale === 'ar' ? catalogImage(raw.banner_images_ar) : '') || catalogImage(pick(raw, 'banner_images', 'image_url', 'image'))
-  return {
+  const banner = {
     id: number(item.banner_id),
     name: localizedCatalogField(raw, 'name', locale) || desktopDiscoveryText(locale, 'Featured service'),
     image,
@@ -89,6 +101,10 @@ function mapBanner(item: HelpyBanner, locale: CustomerLanguage): LiveBanner {
     redirectUrl: typeof raw.redirect_url === 'string' ? raw.redirect_url : undefined,
     raw,
   }
+  if (banner.targetType === 'giveaway' || isGiveawayHomepageBanner(banner)) {
+    return { ...banner, targetType: 'giveaway', image: '/assets/customer-app/helpy-giveaway-raf-00134547.jpg' }
+  }
+  return banner
 }
 
 export function mapService(raw: Record<string, unknown>, categories: LiveCategory[] = [], locale: CustomerLanguage = getCustomerLanguage()): LiveService {

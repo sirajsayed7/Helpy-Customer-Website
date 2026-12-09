@@ -7,18 +7,6 @@ import { localizedCatalogField, useDiscoveryText } from '../lib/desktopDiscovery
 
 type Navigate = (screen: Screen, params?: any) => void
 
-function isGiveawayHomepageBanner(banner: LiveBanner) {
-  if (banner.targetId !== 0 || banner.serviceId !== 0 || !banner.redirectUrl) return false
-  const name = localizedCatalogField(banner.raw, 'name', 'en') || banner.name
-  if (name.normalize('NFKC').trim().toLowerCase().replace(/\s+/g, ' ') !== 'helpy giveaway campaign') return false
-  try {
-    const url = new URL(banner.redirectUrl)
-    return (url.origin === 'https://www.helpy.qa' || url.origin === 'https://helpy.qa') && url.href === url.origin + '/'
-  } catch {
-    return false
-  }
-}
-
 export default function DesktopBannerCarousel({ navigate }: { navigate: Navigate }) {
   const { locale, t } = useDiscoveryText()
   const rtl = locale === 'ar'
@@ -130,8 +118,6 @@ export default function DesktopBannerCarousel({ navigate }: { navigate: Navigate
     if (banner.targetType === 'giveaway') return () => navigate('giveaway')
     if (banner.targetType === 'vendor' && banner.targetId > 0) return () => navigate('business-detail', { vendorId: banner.targetId })
     if (banner.targetType === 'url' && /^https?:\/\//i.test(banner.redirectUrl || '')) {
-      // The current campaign banner uses Helpy’s bare homepage as its URL.
-      if (isGiveawayHomepageBanner(banner)) return () => navigate('giveaway')
       return () => window.open(banner.redirectUrl, '_blank', 'noopener,noreferrer')
     }
     if (banner.targetType && banner.targetType !== 'service') return undefined
