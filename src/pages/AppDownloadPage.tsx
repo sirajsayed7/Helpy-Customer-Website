@@ -8,14 +8,18 @@ const copy = {
   en: {
     location: 'Available in Qatar',
     title: 'Get the Helpy app',
-    description: 'Book local services, manage appointments and message your providers from your phone.',
+    description: 'Book car washes, home services and more across Qatar. Choose a time and manage your bookings with Helpy.',
+    categories: 'Service categories',
+    businesses: 'Local businesses',
     download: 'Download Helpy',
     store: 'Opens the app store for your phone.',
   },
   ar: {
     location: 'متاح في قطر',
     title: 'حمّل تطبيق هيلبي',
-    description: 'احجز الخدمات المحلية، وأدر مواعيدك، وتواصل مع مقدّمي الخدمات من هاتفك.',
+    description: 'احجز غسيل السيارات والخدمات المنزلية وغيرها في قطر. اختر الوقت المناسب وأدر حجوزاتك مع هيلبي.',
+    categories: 'فئات الخدمات',
+    businesses: 'مقدّمو الخدمات',
     download: 'تحميل هيلبي',
     store: 'يفتح متجر التطبيقات المناسب لهاتفك.',
   },
@@ -49,6 +53,10 @@ export default function AppDownloadPage() {
           {t.download}<ArrowRight className="shrink-0 rtl:rotate-180" size={19} aria-hidden="true" />
         </a>
         <p className="mt-3 text-center text-xs font-semibold leading-5 text-[#526482]">{t.store}</p>
+        <nav className="mt-5 flex flex-wrap justify-center gap-x-6 gap-y-2 border-t border-[#dce8f7] pt-4 text-sm font-bold text-[#0755d4]">
+          <a className="hover:underline" href="/categories/">{t.categories}</a>
+          <a className="hover:underline" href="/businesses/">{t.businesses}</a>
+        </nav>
       </div>
     </section>
   </main>

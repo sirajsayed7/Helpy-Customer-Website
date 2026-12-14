@@ -20,6 +20,7 @@ const arabic = {
   Rating: 'التقييم',
   'Browse by category': 'تصفّح حسب الفئة',
   'Discover local services': 'اكتشف خدمات بالقرب منك',
+  'Compare providers and book car washes, home services and more in Qatar with Helpy.': 'قارن بين مقدّمي الخدمات واحجز غسيل السيارات والخدمات المنزلية وغيرها في قطر مع هيلبي.',
   'Search the Helpy catalog': 'ابحث في دليل هيلبي',
   'Search services or businesses': 'ابحث عن خدمات أو مقدّمي خدمات',
   Search: 'بحث',

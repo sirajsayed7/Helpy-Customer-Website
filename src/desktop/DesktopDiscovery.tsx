@@ -350,6 +350,7 @@ export function DiscoveryHome({ navigate }: { navigate: Navigate }) {
     <section className="grid items-end gap-5 lg:grid-cols-[1fr_minmax(280px,.65fr)]">
       <div>
         <h1 className="text-3xl font-extrabold tracking-[-.055em] rtl:tracking-normal md:text-[2.75rem] md:leading-tight">{t('Discover local services')}</h1>
+        <p className="mt-1 text-sm leading-6 text-[#526482]">{t('Compare providers and book car washes, home services and more in Qatar with Helpy.')}</p>
       </div>
       <form role="search" onSubmit={event => { event.preventDefault(); navigate('all-services', { query: search, categoryId: category }) }}
         className="flex gap-2 rounded-2xl border border-[#dce8f7] bg-white p-1.5">

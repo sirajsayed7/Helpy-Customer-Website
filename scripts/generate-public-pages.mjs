@@ -162,6 +162,8 @@ function layout({ title, description, path, image, body, breadcrumbs = [], index
   const schema = {
     '@context': 'https://schema.org', '@type': 'WebPage',
     '@id': url, url, name: fullTitle, description: excerpt,
+    isPartOf: { '@type': 'WebSite', '@id': SITE + '/#website', name: 'Helpy', url: SITE + '/' },
+    publisher: { '@type': 'Organization', '@id': SITE + '/#organization', name: 'Helpy', url: SITE + '/' },
     ...(breadcrumbs.length ? { breadcrumb: { '@type': 'BreadcrumbList', itemListElement: breadcrumbs.map((item, index) => ({ '@type': 'ListItem', position: index + 1, name: item.label, item: `${SITE}${item.url || path}` })) } } : {}),
   }
   return `<!doctype html>
@@ -224,7 +226,7 @@ async function main() {
 
   for (const category of catalog.categories) {
     const businesses = businessesByCategory.get(category.id)
-    const description = category.description || `Explore ${category.name.toLowerCase()} services from local businesses in Qatar on Helpy.`
+    const description = category.description || `Explore ${category.name.toLowerCase()} in Qatar. Compare local businesses and book with Helpy.`
     const body = `<section class="hero hero-detail"><span class="eyebrow">SERVICE CATEGORY</span><div class="hero-detail-row"><div><h1>${escape(category.name)} in Qatar</h1><p>${escape(description)}</p></div>${category.image ? imageTag(category.image, '', 'hero-category-image') : ''}</div></section><section class="section"><div class="section-heading"><h2>${businesses.length ? `Businesses offering ${escape(category.name.toLowerCase())}` : 'Businesses'}</h2><a href="/categories/">All categories →</a></div>${businesses.length ? `<div class="business-grid">${businesses.map(business => businessCard(business, catalog)).join('')}</div>` : '<p class="empty">No businesses are currently listed in this category.</p>'}</section>`
     await writePage(categoryUrl(category.id), layout({ title: categoryTitle(category.name), description, path: categoryUrl(category.id), image: category.image, body, indexable: businesses.length > 0, breadcrumbs: [{ label: 'Home', url: '/' }, { label: 'Categories', url: '/categories/' }, { label: category.name }] }))
   }

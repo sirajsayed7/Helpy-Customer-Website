@@ -3,22 +3,22 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
-  <meta name="description" content="Find and book services from local businesses in Qatar. Explore home, car, digital and other services, then manage your bookings with Helpy."/>
+  <meta name="description" content="Book local services in Qatar with Helpy. Compare providers for car washes, home services and more, choose a time and manage your bookings online."/>
   <meta name="theme-color" content="#0967ff"/>
-  <title>Book Services in Qatar | Helpy</title>
+  <title>Helpy | Book Local Services in Qatar</title>
   <link rel="canonical" href="https://www.helpy.qa/"/>
   <meta property="og:type" content="website"/>
   <meta property="og:site_name" content="Helpy"/>
   <meta property="og:locale" content="en_QA"/>
   <meta property="og:url" content="https://www.helpy.qa/"/>
-  <meta property="og:title" content="Book Services in Qatar | Helpy"/>
+  <meta property="og:title" content="Helpy | Book Local Services in Qatar"/>
   <meta property="og:description" content="Explore local businesses and book home, car, digital and everyday services across Qatar with Helpy."/>
   <meta property="og:image" content="https://www.helpy.qa/assets/doha-katara-crescent-hero.png"/>
   <meta property="og:image:width" content="1200"/>
   <meta property="og:image:height" content="400"/>
   <meta property="og:image:alt" content="Doha waterfront on Helpy"/>
   <meta name="twitter:card" content="summary_large_image"/>
-  <meta name="twitter:title" content="Book Services in Qatar | Helpy"/>
+  <meta name="twitter:title" content="Helpy | Book Local Services in Qatar"/>
   <meta name="twitter:description" content="Explore local businesses and book services across Qatar with Helpy."/>
   <meta name="twitter:image" content="https://www.helpy.qa/assets/doha-katara-crescent-hero.png"/>
   <link rel="icon" type="image/png" sizes="256x256" href="/favicon.png?v=2"/>
@@ -36,7 +36,7 @@
           "@id": "https://www.helpy.qa/#website",
           "url": "https://www.helpy.qa/",
           "name": "Helpy",
-          "alternateName": "Helpy Qatar",
+          "alternateName": ["Helpy Qatar", "هيلبي"],
           "publisher": { "@id": "https://www.helpy.qa/#organization" }
         },
         {
@@ -44,14 +44,31 @@
           "@id": "https://www.helpy.qa/#organization",
           "name": "Helpy",
           "url": "https://www.helpy.qa/",
-          "logo": "https://www.helpy.qa/assets/helpy-logo-transparent.png"
+          "logo": "https://www.helpy.qa/assets/helpy-logo-transparent.png",
+          "alternateName": ["Helpy Qatar", "هيلبي"],
+          "description": "Helpy connects customers in Qatar with local businesses for home services, car care and more.",
+          "areaServed": { "@type": "Country", "name": "Qatar" },
+          "sameAs": ["https://www.linkedin.com/company/helpyappqa/"]
         }
       ]
     }
   </script>
 </head>
 <body>
-  <div id="root"></div>
+  <div id="root">
+    <main class="min-h-screen bg-[#f4f8ff] px-6 py-10 text-[#102044]">
+      <div class="mx-auto max-w-3xl">
+        <img src="/assets/helpy-logo-transparent.png" alt="Helpy" width="76" height="44" class="h-11 object-contain"/>
+        <h1 class="mt-8 text-3xl font-extrabold">Helpy | Book local services in Qatar</h1>
+        <p class="mt-3 leading-7 text-[#526482]">Compare local businesses for car washes, home services and more. Choose a time and manage your bookings with Helpy.</p>
+        <nav aria-label="Explore Helpy" class="mt-6 flex flex-wrap gap-5 font-bold text-[#0755d4]">
+          <a href="/categories/">Browse service categories</a>
+          <a href="/businesses/">Find local businesses</a>
+          <a href="https://onelink.to/zv7wrj/">Download Helpy</a>
+        </nav>
+      </div>
+    </main>
+  </div>
   <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>
