@@ -236,6 +236,25 @@ function categoryLinks(categories) {
   ).join('')}</nav>`
 }
 
+// Cloudflare Pages uses the nearest 404.html. Keep the app fallback for other routes.
+const missingListing = `<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Listing not found | Helpy Qatar</title><meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="/favicon.png"><link rel="stylesheet" href="/catalog.css">
+</head><body>
+<main class="container">
+  <a class="brand" href="/" aria-label="Helpy home">${imageTag('/assets/helpy-logo-transparent.png', 'Helpy')}</a>
+  <section class="hero section">
+    <span class="eyebrow">404</span><h1>We couldn’t find this listing</h1>
+    <p>The link may be out of date. Browse the current services and businesses on Helpy.</p>
+    <nav class="category-links" aria-label="Explore Helpy">
+      <a href="/categories/">Browse categories</a><a href="/businesses/">Find a business</a><a href="/">Helpy home</a>
+    </nav>
+  </section>
+</main>
+</body></html>`
+
 async function writePage(path, html) {
   const folder = resolve(DIST, path.replace(/^\//, ''))
   await mkdir(folder, { recursive: true })
@@ -268,6 +287,9 @@ async function main() {
   const directoryDescription = `Compare ${catalog.businesses.length} local businesses across ${indexedCategories.length} service categories in Qatar. Choose a provider to see services, prices and booking options.`
   const businessesBody = `<section class="hero"><span class="eyebrow">LOCAL BUSINESSES</span><h1>Browse businesses in Qatar</h1><p>${escape(directoryDescription)}</p>${categoryLinks(indexedCategories)}</section><section class="section"><div class="section-heading"><h2>All businesses</h2><a href="/categories/">Browse by category →</a></div><div class="business-grid">${catalog.businesses.map(business => businessCard(business, catalog)).join('')}</div></section>`
   await writePage('/businesses/', layout({ title: 'Local Businesses and Services in Qatar', description: directoryDescription, path: '/businesses/', body: businessesBody, listings: catalog.businesses.map(businessListing), breadcrumbs: [{ label: 'Home', url: '/' }, { label: 'Businesses' }] }))
+
+  await writeFile(resolve(DIST, 'categories', '404.html'), missingListing)
+  await writeFile(resolve(DIST, 'businesses', '404.html'), missingListing)
 
   for (const category of catalog.categories) {
     const businesses = businessesByCategory.get(category.id)
