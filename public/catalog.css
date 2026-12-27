@@ -46,6 +46,10 @@ h1,h2,p{margin:0}
 .tile-body strong{font-size:19px;line-height:1.25;letter-spacing:-.02em}
 .tile-body span,.tile-body small{font-size:13px;line-height:1.45;color:#71809b;font-weight:700}
 .tile-body small{color:#0967ff}
+.tile-body .service-examples{display:-webkit-box;overflow:hidden;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere;color:#465875;font-weight:500}
+.category-links{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.category-links a{display:inline-flex;align-items:center;min-height:38px;padding:8px 14px;border:1px solid #cfe2ff;border-radius:12px;background:#ffffffd9;color:#0755cf;font-size:14px;font-weight:700}
+.category-links a:hover,.category-links a:focus-visible{background:#e2eeff;border-color:#8fbdff}
 .tile-arrow{position:absolute;right:18px;bottom:20px;display:grid;place-items:center;width:31px;height:31px;border-radius:10px;background:#eef5ff;color:#0967ff;font-weight:800}
 .service-card{display:flex;flex-direction:column}
 .service-image{width:100%;height:190px;object-fit:contain;background:#eaf3ff}

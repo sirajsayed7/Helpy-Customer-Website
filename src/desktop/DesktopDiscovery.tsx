@@ -87,14 +87,18 @@ function CategoryRail({ categories, selected, onSelect }: {
   return <div className="flex gap-3 overflow-x-auto px-1 pb-4 pt-1" aria-label={t('Browse by category')}>
     {[{ id: 0, name: t('All'), image: '' }, ...categories].map(({ id, name, image }) => {
       const active = id === (selected || 0)
-      return <button key={id} type="button" aria-pressed={active} onClick={() => onSelect(id || undefined)}
-        className="group grid w-[100px] shrink-0 justify-items-center content-start gap-2 text-center">
+      const itemClass = 'group grid w-[100px] shrink-0 justify-items-center content-start gap-2 text-center'
+      const content = <>
         <span className={'grid h-[72px] w-[72px] place-items-center overflow-hidden rounded-[22px] border transition-colors ' +
           (active ? 'border-[#1b70fc] bg-[#0967ff] text-white' : 'border-[#dce8f7] bg-white text-[#0967ff] group-hover:bg-[#e8f2ff]')}>
           <CatalogImage src={image} eager className="h-[62px] w-[62px] object-contain" fallback={<Grid2X2 size={23} />} />
         </span>
         <span className={'text-xs font-bold leading-4 ' + (active ? 'text-[#075ae4]' : 'text-[#435675]')}>{name}</span>
-      </button>
+      </>
+      return id
+        ? <a key={id} href={'/categories/' + id + '/'} aria-current={active ? 'true' : undefined}
+            onClick={event => openLink(event, () => onSelect(id))} className={itemClass}>{content}</a>
+        : <button key={id} type="button" aria-pressed={active} onClick={() => onSelect(undefined)} className={itemClass}>{content}</button>
     })}
   </div>
 }

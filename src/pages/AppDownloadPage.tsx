@@ -8,7 +8,7 @@ const copy = {
   en: {
     location: 'Available in Qatar',
     title: 'Get the Helpy app',
-    description: 'Book car washes, home services and more across Qatar. Choose a time and manage your bookings with Helpy.',
+    description: <>Find local providers for <a className="underline underline-offset-2" href="/categories/13/">car washes</a>, <a className="underline underline-offset-2" href="/categories/1/">home services</a> and more. Compare prices, choose a time and manage your bookings with Helpy.</>,
     categories: 'Service categories',
     businesses: 'Local businesses',
     download: 'Download Helpy',
@@ -17,7 +17,7 @@ const copy = {
   ar: {
     location: 'متاح في قطر',
     title: 'حمّل تطبيق هيلبي',
-    description: 'احجز غسيل السيارات والخدمات المنزلية وغيرها في قطر. اختر الوقت المناسب وأدر حجوزاتك مع هيلبي.',
+    description: <>ابحث عن مقدّمي خدمات <a className="underline underline-offset-2" href="/categories/13/">غسيل السيارات</a> و<a className="underline underline-offset-2" href="/categories/1/">الخدمات المنزلية</a> وغيرها في قطر. قارن الأسعار واختر الوقت المناسب وأدر حجوزاتك مع هيلبي.</>,
     categories: 'فئات الخدمات',
     businesses: 'مقدّمو الخدمات',
     download: 'تحميل هيلبي',

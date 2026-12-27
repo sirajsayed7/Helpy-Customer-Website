@@ -154,17 +154,26 @@ function servicePrice(priceMinor) {
     : `<div class="service-price"><span>Listed price</span><strong>${escape(priceFormat.format(priceMinor / 100))}</strong></div>`
 }
 
-function layout({ title, description, path, image, body, breadcrumbs = [], indexable = true }) {
+function layout({ title, description, path, image, body, breadcrumbs = [], indexable = true, listings }) {
   const url = `${SITE}${path}`
   const fullTitle = `${title} | Helpy`
   const excerpt = summary(description)
   const preview = absolute(image) || DEFAULT_IMAGE
   const schema = {
-    '@context': 'https://schema.org', '@type': 'WebPage',
+    '@context': 'https://schema.org',
+    '@type': listings ? 'CollectionPage' : 'WebPage',
     '@id': url, url, name: fullTitle, description: excerpt,
     isPartOf: { '@type': 'WebSite', '@id': SITE + '/#website', name: 'Helpy', url: SITE + '/' },
     publisher: { '@type': 'Organization', '@id': SITE + '/#organization', name: 'Helpy', url: SITE + '/' },
     ...(breadcrumbs.length ? { breadcrumb: { '@type': 'BreadcrumbList', itemListElement: breadcrumbs.map((item, index) => ({ '@type': 'ListItem', position: index + 1, name: item.label, item: `${SITE}${item.url || path}` })) } } : {}),
+  }
+  if (listings?.length) {
+    schema.mainEntity = {
+      '@type': 'ItemList',
+      itemListElement: listings.map(({ name, url }, index) => ({
+        '@type': 'ListItem', position: index + 1, name, url: SITE + url,
+      })),
+    }
   }
   return `<!doctype html>
 <html lang="en"><head>
@@ -187,10 +196,44 @@ function layout({ title, description, path, image, body, breadcrumbs = [], index
 }
 
 const categoryCard = (category, count) => `<a class="tile category-tile" href="${categoryUrl(category.id)}"><span class="category-art">${imageTag(category.image, '')}</span><span class="tile-body"><strong>${escape(category.name)}</strong><span>${count ? `${count} ${count === 1 ? 'business' : 'businesses'}` : 'Explore category'}</span></span><span class="tile-arrow" aria-hidden="true">↗</span></a>`
-const businessCard = (business, catalog) => {
-  const cover = business.services.find(service => service.image)?.image || business.image
+const categoryListing = category => ({ name: category.name, url: categoryUrl(category.id) })
+const businessListing = business => ({ name: business.name, url: businessUrl(business.id) })
+const listFormat = new Intl.ListFormat('en', { style: 'long', type: 'conjunction' })
+
+function serviceExamples(services) {
+  const names = [...new Set(services.map(service => clean(service.name)).filter(Boolean))]
+  return listFormat.format(names.slice(0, 3))
+}
+
+function businessDescription(business) {
+  const examples = serviceExamples(business.services)
+  if (examples) return `Explore ${business.name} in Qatar. Services include ${examples}. Check prices and availability on Helpy.`
+  return `View services and check availability with ${business.name} in Qatar on Helpy.`
+}
+
+function businessCard(business, catalog, categoryId) {
+  const services = categoryId ? business.services.filter(service => service.categoryId === categoryId) : business.services
+  const cover = services.find(service => service.image)?.image || business.image
   const categories = [...new Set(businessCategories(business).map(id => categoryName(catalog, id)))]
-  return `<a class="tile business-tile" href="${businessUrl(business.id)}"><span class="business-art">${imageTag(cover, '')}</span><span class="tile-body"><strong>${escape(business.name)}</strong><span>${escape(categories.join(' · '))}</span><small>${business.services.length} ${business.services.length === 1 ? 'service' : 'services'}</small></span><span class="tile-arrow" aria-hidden="true">↗</span></a>`
+  const examples = serviceExamples(services)
+  const count = business.services.length
+  return `<a class="tile business-tile" href="${businessUrl(business.id)}">
+    <span class="business-art">${imageTag(cover, '')}</span>
+    <span class="tile-body">
+      <strong>${escape(business.name)}</strong>
+      <span>${escape(categories.join(' · '))}</span>
+      ${examples ? `<span class="service-examples">${escape(examples)}</span>` : ''}
+      <small>${count} ${count === 1 ? 'service' : 'services'}</small>
+    </span>
+    <span class="tile-arrow" aria-hidden="true">↗</span>
+  </a>`
+}
+
+function categoryLinks(categories) {
+  if (!categories.length) return ''
+  return `<nav class="category-links" aria-label="Browse by category">${categories.map(category =>
+    `<a href="${categoryUrl(category.id)}">${escape(category.name)}</a>`
+  ).join('')}</nav>`
 }
 
 async function writePage(path, html) {
@@ -218,28 +261,37 @@ async function main() {
   const businessesByCategory = new Map(catalog.categories.map(category => [
     category.id, catalog.businesses.filter(business => businessCategories(business).includes(category.id)),
   ]))
+  const indexedCategories = catalog.categories.filter(category => businessesByCategory.get(category.id).length > 0)
   const categoriesBody = `<section class="hero"><span class="eyebrow">EXPLORE HELPY</span><h1>Find services by category</h1><p>Browse services from local businesses across Qatar, then choose the provider that fits your plans.</p></section><section class="section"><div class="section-heading"><h2>Browse categories</h2><a href="/businesses/">View all businesses →</a></div><div class="category-grid">${catalog.categories.map(category => categoryCard(category, businessesByCategory.get(category.id).length)).join('')}</div></section>`
-  await writePage('/categories/', layout({ title: 'Browse Service Categories', description: 'Explore Helpy service categories and discover local businesses offering services across Qatar.', path: '/categories/', body: categoriesBody, breadcrumbs: [{ label: 'Home', url: '/' }, { label: 'Categories' }] }))
+  await writePage('/categories/', layout({ title: 'Service Categories in Qatar', description: 'Explore Helpy service categories and discover local businesses offering services across Qatar.', path: '/categories/', body: categoriesBody, listings: catalog.categories.map(categoryListing), breadcrumbs: [{ label: 'Home', url: '/' }, { label: 'Categories' }] }))
 
-  const businessesBody = `<section class="hero"><span class="eyebrow">LOCAL BUSINESSES</span><h1>Browse businesses in Qatar</h1><p>Explore services offered by businesses currently published on Helpy.</p></section><section class="section"><div class="section-heading"><h2>All businesses</h2><a href="/categories/">Browse by category →</a></div><div class="business-grid">${catalog.businesses.map(business => businessCard(business, catalog)).join('')}</div></section>`
-  await writePage('/businesses/', layout({ title: 'Browse Local Businesses', description: 'Discover businesses and their services on Helpy in Qatar.', path: '/businesses/', body: businessesBody, breadcrumbs: [{ label: 'Home', url: '/' }, { label: 'Businesses' }] }))
+  const directoryDescription = `Compare ${catalog.businesses.length} local businesses across ${indexedCategories.length} service categories in Qatar. Choose a provider to see services, prices and booking options.`
+  const businessesBody = `<section class="hero"><span class="eyebrow">LOCAL BUSINESSES</span><h1>Browse businesses in Qatar</h1><p>${escape(directoryDescription)}</p>${categoryLinks(indexedCategories)}</section><section class="section"><div class="section-heading"><h2>All businesses</h2><a href="/categories/">Browse by category →</a></div><div class="business-grid">${catalog.businesses.map(business => businessCard(business, catalog)).join('')}</div></section>`
+  await writePage('/businesses/', layout({ title: 'Local Businesses and Services in Qatar', description: directoryDescription, path: '/businesses/', body: businessesBody, listings: catalog.businesses.map(businessListing), breadcrumbs: [{ label: 'Home', url: '/' }, { label: 'Businesses' }] }))
 
   for (const category of catalog.categories) {
     const businesses = businessesByCategory.get(category.id)
-    const description = category.description || `Explore ${category.name.toLowerCase()} in Qatar. Compare local businesses and book with Helpy.`
-    const body = `<section class="hero hero-detail"><span class="eyebrow">SERVICE CATEGORY</span><div class="hero-detail-row"><div><h1>${escape(category.name)} in Qatar</h1><p>${escape(description)}</p></div>${category.image ? imageTag(category.image, '', 'hero-category-image') : ''}</div></section><section class="section"><div class="section-heading"><h2>${businesses.length ? `Businesses offering ${escape(category.name.toLowerCase())}` : 'Businesses'}</h2><a href="/categories/">All categories →</a></div>${businesses.length ? `<div class="business-grid">${businesses.map(business => businessCard(business, catalog)).join('')}</div>` : '<p class="empty">No businesses are currently listed in this category.</p>'}</section>`
-    await writePage(categoryUrl(category.id), layout({ title: categoryTitle(category.name), description, path: categoryUrl(category.id), image: category.image, body, indexable: businesses.length > 0, breadcrumbs: [{ label: 'Home', url: '/' }, { label: 'Categories', url: '/categories/' }, { label: category.name }] }))
+    const providers = listFormat.format(businesses.slice(0, 3).map(business => business.name))
+    const description = providers
+      ? `Compare ${category.name.toLowerCase()} in Qatar from ${providers}. View services, prices and availability on Helpy.`
+      : category.description || `Explore ${category.name.toLowerCase()} in Qatar on Helpy.`
+    const body = `<section class="hero hero-detail"><span class="eyebrow">SERVICE CATEGORY</span><div class="hero-detail-row"><div><h1>${escape(category.name)} in Qatar</h1><p>${escape(description)}</p></div>${category.image ? imageTag(category.image, '', 'hero-category-image') : ''}</div></section><section class="section"><div class="section-heading"><h2>${businesses.length ? `Businesses offering ${escape(category.name.toLowerCase())}` : 'Businesses'}</h2><a href="/categories/">All categories →</a></div>${businesses.length ? `<div class="business-grid">${businesses.map(business => businessCard(business, catalog, category.id)).join('')}</div>` : '<p class="empty">No businesses are currently listed in this category.</p>'}</section>`
+    await writePage(categoryUrl(category.id), layout({ title: categoryTitle(category.name), description, path: categoryUrl(category.id), image: category.image, body, indexable: businesses.length > 0, listings: businesses.map(businessListing), breadcrumbs: [{ label: 'Home', url: '/' }, { label: 'Categories', url: '/categories/' }, { label: category.name }] }))
   }
 
   for (const business of catalog.businesses) {
     const cover = business.services.find(service => service.image)?.image || business.image
-    const description = business.about || `Explore services offered by ${business.name} on Helpy in Qatar.`
+    const description = businessDescription(business)
+    const introduction = business.about?.length >= 30 ? business.about : description
+    const categories = indexedCategories.filter(category => businessCategories(business).includes(category.id))
+    const title = /^helpy(?:\s|$)/i.test(business.name)
+      ? `${business.name} — Provider profile in Qatar`
+      : `${business.name} in Qatar`
     const cards = business.services.map(service => `<article class="service-card">${service.image ? imageTag(service.image, '', 'service-image') : ''}<div class="service-content"><span class="service-category">${escape(categoryName(catalog, service.categoryId))}</span><h2>${escape(service.name)}</h2>${servicePrice(service.priceMinor)}${service.description ? `<p>${escape(service.description)}</p>` : ''}<div class="service-actions"><a class="button desktop-action" href="/?serviceVendorMapId=${service.id}#service-detail">View service &amp; availability</a><a class="button mobile-action" href="${APP_LINK}">Open in the Helpy app</a></div></div></article>`).join('')
-    const body = `<section class="hero business-hero"><span class="eyebrow">HELPY BUSINESS</span><div class="hero-detail-row"><div><h1>${escape(business.name)}</h1><p>${escape(description)}</p><span class="hero-count">${business.services.length} ${business.services.length === 1 ? 'service' : 'services'} on Helpy</span></div>${cover ? imageTag(cover, '', 'hero-business-image') : ''}</div></section><section class="section"><div class="section-heading"><h2>Services from ${escape(business.name)}</h2><a href="/businesses/">All businesses →</a></div><div class="service-grid">${cards}</div></section>`
-    await writePage(businessUrl(business.id), layout({ title: business.name, description, path: businessUrl(business.id), image: cover, body, breadcrumbs: [{ label: 'Home', url: '/' }, { label: 'Businesses', url: '/businesses/' }, { label: business.name }] }))
+    const body = `<section class="hero business-hero"><span class="eyebrow">HELPY BUSINESS</span><div class="hero-detail-row"><div><h1>${escape(business.name)}</h1><p>${escape(introduction)}</p>${categoryLinks(categories)}<span class="hero-count">${business.services.length} ${business.services.length === 1 ? 'service' : 'services'} on Helpy</span></div>${cover ? imageTag(cover, '', 'hero-business-image') : ''}</div></section><section class="section"><div class="section-heading"><h2>Services from ${escape(business.name)}</h2><a href="/businesses/">All businesses →</a></div><div class="service-grid">${cards}</div></section>`
+    await writePage(businessUrl(business.id), layout({ title, description, path: businessUrl(business.id), image: cover, body, breadcrumbs: [{ label: 'Home', url: '/' }, { label: 'Businesses', url: '/businesses/' }, { label: business.name }] }))
   }
 
-  const indexedCategories = catalog.categories.filter(category => businessesByCategory.get(category.id).length > 0)
   const paths = ['/', '/categories/', '/businesses/', ...indexedCategories.map(category => categoryUrl(category.id)), ...catalog.businesses.map(business => businessUrl(business.id))]
   await writeFile(resolve(DIST, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths.map(path => `  <url><loc>${SITE}${path}</loc></url>`).join('\n')}\n</urlset>\n`)
   console.log(`Generated ${catalog.categories.length + catalog.businesses.length + 2} public catalog pages from ${catalog.categories.length} categories and ${catalog.businesses.length} businesses; ${paths.length - 1} are in the sitemap.`)
